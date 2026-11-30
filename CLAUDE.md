@@ -238,8 +238,8 @@ Moitié « hors Revit » : `vendor/.../main.py` (FastMCP, `uv run`).
 ├── 418.panel/Infos.pushbutton/               ← modale « À propos »
 ├── Export.panel/BatchExport.pushbutton/      ← export PDF/DWG en lot (principal)
 ├── Manage.panel/Materiaux.pushbutton/        ← voir, éditer, remplacer, renommer
-├── Duplicate.panel/{duplicate_sheets, views_duplicate}.pushbutton/
-├── Rename.panel/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
+├── Duplicate.panel/col1.stack/{duplicate_sheets, views_duplicate}.pushbutton/
+├── Rename.panel/col1.stack/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
 ├── Tools.panel/{ImageCrop, SvgImport}.pushbutton/
 ├── Align.panel/col{1,2,3}.stack/             ← 8 boutons aligner/centrer/répartir
 ├── OpenArchi.panel/Chat.pushbutton/          ← ouvre le panneau de chat (BÊTA)
