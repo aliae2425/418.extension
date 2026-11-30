@@ -21,6 +21,8 @@ garde explicite sur `load_beta` — sans elle, « Load Beta Tools » décoché
 laisserait quand même apparaître le volet. Les routes, elles, n'ouvrent
 aucune fenêtre et servent aussi les clients HTTP extérieurs : elles ne sont
 pas derrière le drapeau.
+
+Hors bêta aussi : la fenêtre « Nouveautés », une fois par version.
 """
 from __future__ import unicode_literals
 import os
@@ -131,6 +133,42 @@ def _routes():
     return 'en place' if enregistrer() is not None else 'hors Revit'
 
 
+def _nouveautes():
+    """Fenêtre « Nouveautés », une fois par version.
+
+    On attend le premier Idling : Revit a alors fini de démarrer et sa
+    fenêtre principale existe. Un « Reload » rejoue l'abonnement sans effet,
+    la version est déjà marquée vue. L'erreur dans le gestionnaire ne
+    remonte nulle part : elle est journalisée sur place.
+    """
+    from pyrevit import HOST_APP
+    from core.UserConfig import UserConfig
+    from core import nouveautes
+
+    uiapp = HOST_APP.uiapp
+    if uiapp is None:
+        return 'pas de UIApplication : fenêtre non affichée'
+
+    def _sur_idling(sender, args):
+        try:
+            uiapp.Idling -= _sur_idling
+            version = nouveautes.lire_version()
+            cfg = UserConfig(nouveautes.NAMESPACE)
+            if not nouveautes.a_afficher(version, cfg):
+                return
+            # Marquée AVANT d'ouvrir : un plantage de la fenêtre ne doit pas
+            # la faire revenir à chaque lancement.
+            nouveautes.marquer_vue(version, cfg)
+            from ui.Nouveautes import Nouveautes
+            Nouveautes(version).ouvrir()
+        except Exception:
+            if _log is not None:
+                _log.exception('fenêtre Nouveautés')
+
+    uiapp.Idling += _sur_idling
+    return 'au premier Idling'
+
+
 if _log is not None:
     # La première ligne dit quel moteur exécute ce script. Sans elle, un
     # échec d'import de `pyrevit.forms` reste une énigme : la doublure
@@ -140,3 +178,4 @@ if _log is not None:
 if _etape('réglages pyRevit', _beta):
     _etape('volet OpenArchi', _volet)
 _etape('routes 418', _routes)
+_etape('nouveautés', _nouveautes)

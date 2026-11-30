@@ -319,7 +319,7 @@ lib/
 ├── core/      le socle de TOUS les outils — AppPaths, UserConfig, sanitize,
 │              transaction, selection, align, bulk_edit, list_selection,
 │              text_filter, token_expander, rename_service, journal, routes418,
-│              duplication_feuilles (service partagé feuilles / jeux)
+│              duplication_feuilles (service partagé feuilles / jeux), nouveautes
 │              ⚠ 15 boutons font `from core.X import Y`. Le renommer casse
 │                BatchExport, Matériaux, Align. Intouchable.
 ├── harnais/   le Python du harnais — outils (pont vers lib/rvt), secrets, oauth
@@ -329,8 +329,10 @@ lib/
     ├── base/     BaseViewModel, BaseWindow, RailWindow,
     │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM,
     │             DuplicationFeuillesVM
-    ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime
+    ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime,
+    │             webview (WebView2 monté depuis Python)
     ├── OpenArchiPanel   l'hôte du WebView2, et rien d'autre
+    ├── Nouveautes       page de release, 1×/version au démarrage (+ « À propos »)
     └── GUI/
         ├── resources/  Colors/Styles + variantes Dark (SEULE copie des thèmes)
         │                et Icons.xaml (SEULE copie du jeu d'icônes)
@@ -357,7 +359,8 @@ couches basses — elles n'en créent jamais.
 **UserConfig** : `lib/core/UserConfig.py`, unique implémentation. Persiste en
 JSON dans `418.extension/data/<namespace>.json` (indépendant de
 `pyrevit.userconfig`, qui ne persiste rien en mode admin). Clés insensibles à
-la casse. Namespaces en service : `'batch_export'`, `'audit'`, `'openarchi'`.
+la casse. Namespaces en service : `'batch_export'`, `'audit'`, `'openarchi'`,
+`'nouveautes'`.
 Le VM crée UNE instance et l'injecte à tous les services.
 
 **`UserConfig` est un magasin de chaînes** : il sérialise `None` en `"None"`,

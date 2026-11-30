@@ -1,0 +1,39 @@
+# -*- coding: utf-8 -*-
+from __future__ import unicode_literals
+import os
+
+
+def controle_webview(url, dossier_donnees):
+    """Un contrôle WebView2 prêt à naviguer, ou une exception explicite.
+
+    Les assemblies `Microsoft.Web.WebView2.*` sont livrées AVEC Revit 2026 et
+    déjà chargées dans le process (Revit s'en sert pour son écran d'accueil),
+    et le runtime Edge WebView2 est présent sur toute machine Windows 11 à
+    jour. Rien à embarquer dans le dépôt, rien à installer.
+
+    WebView2 est un contrôle à HWND : la fenêtre hôte ne doit PAS avoir
+    `AllowsTransparency="True"`, sinon il ne s'affiche pas (airspace).
+    """
+    import clr
+    try:
+        clr.AddReference('Microsoft.Web.WebView2.Wpf')
+    except Exception:
+        # Résolution par nom refusée : on va chercher la DLL dans le dossier
+        # d'installation de Revit, sans coder en dur le numéro de version.
+        from System import AppDomain
+        clr.AddReferenceToFileAndPath(os.path.join(
+            AppDomain.CurrentDomain.BaseDirectory,
+            'Microsoft.Web.WebView2.Wpf.dll'))
+    from Microsoft.Web.WebView2.Wpf import (WebView2,
+                                            CoreWebView2CreationProperties)
+    from System import Uri
+
+    proprietes = CoreWebView2CreationProperties()
+    # Sans dossier explicite, WebView2 écrit à côté de Revit.exe — dossier
+    # non inscriptible pour un utilisateur standard, et l'initialisation
+    # échoue alors sans message.
+    proprietes.UserDataFolder = dossier_donnees
+    vue = WebView2()
+    vue.CreationProperties = proprietes
+    vue.Source = Uri(url)
+    return vue

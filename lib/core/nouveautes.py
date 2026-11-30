@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+"""Fenêtre « Nouveautés » : une fois par version, au chargement de l'extension.
+
+Logique pure (aucun import Revit ni WPF) pour rester testable hors Revit.
+"""
+from __future__ import unicode_literals
+import io
+import os
+
+try:
+    from core.AppPaths import AppPaths
+except Exception:
+    try:
+        from lib.core.AppPaths import AppPaths
+    except Exception:
+        AppPaths = None
+
+# Seul endroit où changer la page affichée ; `{version}` est remplacé par le
+# contenu du fichier VERSION.
+URL = 'https://github.com/aliae2425/418.extension/releases/tag/v{version}'
+
+NAMESPACE = 'nouveautes'
+_CLE = 'version_vue'
+
+
+def lire_version():
+    """Contenu du fichier VERSION à la racine de l'extension, ``''`` si illisible."""
+    try:
+        with io.open(os.path.join(AppPaths().ext_dir(), 'VERSION'),
+                     'r', encoding='utf-8') as f:
+            return f.read().strip()
+    except Exception:
+        return ''
+
+
+def url(version):
+    return URL.format(version=version)
+
+
+def a_afficher(version, cfg):
+    # Version illisible : rien à annoncer, et surtout pas à chaque lancement.
+    return bool(version) and cfg.get(_CLE, '') != version
+
+
+def marquer_vue(version, cfg):
+    cfg.set(_CLE, version)
