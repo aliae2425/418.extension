@@ -77,6 +77,10 @@
 
     <ItemsControl.ItemTemplate>
       <DataTemplate>
+        <!-- Grid porteur : la pastille de remise à zéro chevauche le coin
+             haut droit de la carte ; la marge haute/droite lui fait la place
+             sans qu'elle soit rognée par le ScrollViewer. -->
+        <Grid Margin="0,6,6,0">
         <Border Style="{DynamicResource CardStyle}"
                 x:Name="CollectionCard">
           <Expander Style="{DynamicResource CollectionExpanderStyle}"
@@ -180,15 +184,22 @@
                     ne replie pas la carte — même raison que les badges.
                   -->
                   <Button x:Name="OrdreButton"
-                          Content="&#x21C5;"
-                          ToolTip="Réorganiser l'ordre d'impression de ce jeu"
+                          ToolTip="Éditer le jeu : ordre d'impression et feuilles exportées"
                           Width="26" Height="24"
-                          FontSize="13"
                           Padding="0"
                           Cursor="Hand"
                           Focusable="False"
                           Style="{DynamicResource SecondaryActionButtonStyle}"
-                          Margin="8,0,0,0"/>
+                          Margin="8,0,0,0">
+                    <Path Data="{DynamicResource IconEditer}"
+                          Width="13" Height="13"
+                          Stretch="Uniform"
+                          StrokeThickness="1.6"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"/>
+                  </Button>
                 </StackPanel>
               </Grid>
             </Expander.Header>
@@ -201,18 +212,20 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Grid Margin="0,3">
+                  <Grid x:Name="LigneFeuille" Margin="0,3">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="90"/>
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0"
+                    <TextBlock x:Name="NumeroFeuille"
+                               Grid.Column="0"
                                Text="{Binding Numero}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                FontSize="12.5"/>
-                    <TextBlock Grid.Column="1"
+                    <TextBlock x:Name="NomFeuille"
+                               Grid.Column="1"
                                Text="{Binding Nom}"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                FontSize="12.5"
@@ -225,13 +238,63 @@
                                FontStyle="Italic"
                                TextTrimming="CharacterEllipsis"/>
                   </Grid>
+                  <DataTemplate.Triggers>
+                    <!-- Feuille décochée dans la modale d'ordre : exclue de
+                         l'export du jeu, grisée et barrée. -->
+                    <DataTrigger Binding="{Binding Inclus}" Value="False">
+                      <Setter TargetName="LigneFeuille" Property="Opacity" Value="0.45"/>
+                      <Setter TargetName="NumeroFeuille" Property="TextDecorations" Value="Strikethrough"/>
+                      <Setter TargetName="NomFeuille" Property="TextDecorations" Value="Strikethrough"/>
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </Expander>
         </Border>
 
+        <!-- Remise à zéro du jeu (ordre + exclusions), visible seulement
+             quand le jeu a été édité. Hors de l'Expander : le clic ne
+             replie pas la carte. -->
+        <Button x:Name="ReinitButton"
+                Visibility="Collapsed"
+                ToolTip="Annuler les modifications de ce jeu (ordre et feuilles exclues)"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,-6,-6,0"
+                Width="18" Height="18"
+                Cursor="Hand"
+                Focusable="False">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <Grid>
+                <Ellipse x:Name="Pastille" Fill="{DynamicResource ErrorBrush}"/>
+                <Path Data="M0 0 L1 1 M1 0 L0 1"
+                      Width="7" Height="7"
+                      Stretch="Uniform"
+                      Stroke="{DynamicResource TextOnDangerBrush}"
+                      StrokeThickness="1.6"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"/>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Pastille" Property="Opacity" Value="0.8"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Button.Template>
+        </Button>
+        </Grid>
+
         <DataTemplate.Triggers>
+          <!-- Jeu édité (ordre ou exclusions) : bordure jaune + pastille. -->
+          <DataTrigger Binding="{Binding Modifie}" Value="True">
+            <Setter TargetName="CollectionCard" Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
+            <Setter TargetName="CollectionCard" Property="BorderThickness" Value="2"/>
+            <Setter TargetName="ReinitButton" Property="Visibility" Value="Visible"/>
+          </DataTrigger>
+
           <!-- Suit les clics : FlagExport notifie Qualified. -->
           <DataTrigger Binding="{Binding Qualified}" Value="False">
             <Setter TargetName="CollectionCard" Property="Opacity" Value="0.5"/>

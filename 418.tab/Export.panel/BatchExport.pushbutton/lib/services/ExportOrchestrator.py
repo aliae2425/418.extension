@@ -297,7 +297,7 @@ class ExportOrchestrator(object):
 
     # ------------------- Exécution ------------------- #
     def run(self, doc, flags, progress_cb=None, log_cb=None, destination=None,
-            ordres=None):
+            ordres=None, exclusions=None):
         """Export « par jeu ».
 
         `flags` : badges cochés dans l'onglet « Par jeu », liste de tuples
@@ -311,11 +311,16 @@ class ExportOrchestrator(object):
         jeu absent du dict — le cas courant — s'exporte en ordre naturel de
         numéro. Passé à part de `flags` pour ne pas changer l'arité des
         tuples que l'appelant construit déjà.
+
+        `exclusions` : `{nom_du_jeu: [numero, ...]}`, les feuilles décochées
+        dans la même modale. Retirées de TOUTES les sorties du jeu (PDF par
+        feuille, carnet, DWG) ; un jeu dont tout est exclu est sauté.
         """
         self._destination_override = destination or None
         self._politique_collision = None
         try:
             return self._run_impl(doc, flags, ordres=ordres,
+                                  exclusions=exclusions,
                                   progress_cb=progress_cb, log_cb=log_cb)
         except ExportAnnule:
             return self._annuler(progress_cb, log_cb)
@@ -338,7 +343,8 @@ class ExportOrchestrator(object):
                 pass
         return False
 
-    def _run_impl(self, doc, flags, ordres=None, progress_cb=None, log_cb=None):
+    def _run_impl(self, doc, flags, ordres=None, exclusions=None,
+                  progress_cb=None, log_cb=None):
         self._log_cb = log_cb
         # Initialiser le NamingService (jetons) avec le document.
         if self._NamingService_cls is not None and self._naming is None:
@@ -409,6 +415,18 @@ class ExportOrchestrator(object):
                     cle=lambda sh: getattr(sh, 'SheetNumber', u'') or u'')
             except Exception:
                 pass
+            exclues = (exclusions or {}).get(plan.collection_name)
+            if exclues and sheets:
+                sheets = [sh for sh in sheets
+                          if (getattr(sh, 'SheetNumber', u'') or u'') not in exclues]
+                if not sheets:
+                    if log_cb:
+                        try:
+                            log_cb(u'Jeu "{}" ignoré : toutes ses feuilles sont '
+                                   u'exclues.'.format(plan.collection_name))
+                        except Exception:
+                            pass
+                    continue
             base_pdf = self._get_destination_base('PDF', plan.collection_name) if plan.do_pdf else None
             base_dwg = self._get_destination_base('DWG', plan.collection_name) if plan.do_dwg else None
 

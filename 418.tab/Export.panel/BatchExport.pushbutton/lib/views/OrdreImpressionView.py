@@ -115,6 +115,7 @@ class OrdreImpressionView(BaseWindow):
             from System.Windows import (DragDrop, DragDropEffects, DataFormats,
                                         SystemParameters)
             from System.Windows.Controls import ListBoxItem
+            from System.Windows.Controls.Primitives import ToggleButton
             from System.Windows.Input import MouseButtonState
             from System.Windows.Media import VisualTreeHelper
         except Exception:
@@ -144,10 +145,24 @@ class OrdreImpressionView(BaseWindow):
                     return None
             return None
 
+        def _sur_case(source):
+            """Le clic part-il d'une case d'exclusion ? Elle doit basculer,
+            pas ouvrir un glisser qui avalerait le relâchement du bouton."""
+            courant = source
+            while courant is not None and not isinstance(courant, ListBoxItem):
+                if isinstance(courant, ToggleButton):
+                    return True
+                try:
+                    courant = VisualTreeHelper.GetParent(courant)
+                except Exception:
+                    return False
+            return False
+
         def _on_down(sender, args):
             try:
                 etat['origine'] = args.GetPosition(liste)
-                etat['rang'] = _rang_sous(args.OriginalSource)
+                etat['rang'] = (None if _sur_case(args.OriginalSource)
+                                else _rang_sous(args.OriginalSource))
             except Exception:
                 etat['origine'] = None
                 etat['rang'] = None

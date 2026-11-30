@@ -64,6 +64,11 @@
                            M7 22 h1 a4 4 0 0 0 4 -4
                            M7 2 h1 a4 4 0 0 1 4 4"/>
 
+    <!-- lucide: pencil — éditer (ordre et feuilles d'un jeu, BatchExport) -->
+    <PathGeometry x:Key="IconEditer"
+                  Figures="M21.174 6.812 a1 1 0 0 0 -3.986 -3.987 L3.842 16.174 a2 2 0 0 0 -0.5 0.83 l-1.321 4.352 a0.5 0.5 0 0 0 0.623 0.622 l4.353 -1.32 a2 2 0 0 0 0.83 -0.497 Z
+                           M15 5 l4 4"/>
+
     <!-- lucide: replace — substitution dans la maquette -->
     <PathGeometry x:Key="IconRemplacer"
                   Figures="M14 4 A1 1 0 0 1 15 3
