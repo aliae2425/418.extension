@@ -131,10 +131,7 @@ chargé. Deux granularités :
 Aujourd'hui :
 
 - **`Audit.panel`** — fonctionnel, pas stabilisé ;
-- **`Manage.panel/Manage{Filtre,Sheet,View}`** — scaffolds (ossature MVVM
-  seule, la fenêtre s'ouvre et ne fait rien) ;
-- **`OpenArchi.panel`** — le harnais LLM ;
-- **`Tools.panel/RampeParking.pushbutton`** — lecture des contraintes de rampe.
+- **`OpenArchi.panel`** — le harnais LLM.
 
 Sortir un outil de bêta = retirer la ligne. Ne jamais recréer une branche
 amputée pour cacher quelque chose.
@@ -242,13 +239,11 @@ Moitié « hors Revit » : `vendor/.../main.py` (FastMCP, `uv run`).
 ├── Audit.panel/Audit.pushbutton/             ← santé du modèle (BÊTA)
 ├── Export.panel/BatchExport.pushbutton/      ← export PDF/DWG en lot (principal)
 ├── Manage.panel/
-│   ├── Materiaux.pushbutton/                 ← voir, éditer, remplacer, renommer
-│   └── Manage{Filtre,Sheet,View}.pushbutton/ ← scaffolds (BÊTA)
+│   └── Materiaux.pushbutton/                 ← voir, éditer, remplacer, renommer
 ├── OpenArchi.panel/Chat.pushbutton/          ← ouvre le panneau de chat (BÊTA)
 ├── Tools.panel/
 │   ├── ImageCrop.pushbutton/
 │   ├── SvgImport.pushbutton/
-│   ├── RampeParking.pushbutton/              ← contraintes NF P91-100 (BÊTA)
 │   └── col1.stack/
 │       ├── duplicate_sheets.pushbutton/
 │       ├── views_duplicate.pushbutton/

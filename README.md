@@ -230,9 +230,7 @@ afficher : **pyRevit → Settings → « Load Beta Tools »**, puis Reload.
 | Onglet | Outil | État |
 |---|---|---|
 | Audit | **Audit** | Analyse de santé du modèle — fonctionnel, pas stabilisé |
-| Manage | **Filtres**, **Feuilles**, **Vues** | Ossatures MVVM seules : la fenêtre s'ouvre, rien n'est branché |
 | OpenArchi | **Chat** | Harnais LLM : panneau de chat ancré, pont MCP vers la maquette |
-| Tools | **Rampe parking** | Lit les contraintes d'une rampe pour le calculateur NF P91-100 |
 
 Ne comptez pas dessus en production : ça peut changer ou disparaître sans préavis.
 
