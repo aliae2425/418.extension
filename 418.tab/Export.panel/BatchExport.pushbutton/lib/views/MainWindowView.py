@@ -440,7 +440,7 @@ class MainWindowView(BaseWindow):
     # ------------------------------------------------------------------
 
     def wire_ordre_jeux(self, page):
-        """Câble le bouton ⇅ de chaque carte de jeu (JeuxPage.xaml).
+        """Câble le bouton « éditer » (crayon) de chaque carte de jeu (JeuxPage.xaml).
 
         UN SEUL `AddHandler(Button.ClickEvent)` posé sur la racine de la
         page : par bubbling, il capte le clic de n'importe quel bouton généré
@@ -501,7 +501,7 @@ class MainWindowView(BaseWindow):
             pass
         # `appliquer_ordre_jeu` appelle `refresh_par_jeu()`, qui remplace les
         # CollectionItemVM : l'ItemsControl régénère ses cartes, donc les
-        # boutons ⇅. Le handler étant posé sur la RACINE de la page (et non
+        # boutons « éditer ». Le handler étant posé sur la RACINE de la page (et non
         # sur les boutons), il survit à cette régénération — rien à recâbler.
 
     def wire_ordre_manuel(self):
