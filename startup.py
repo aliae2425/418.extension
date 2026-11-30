@@ -19,7 +19,9 @@ import sys
 
 from pyrevit.userconfig import user_config
 
-if user_config.core.load_beta:
+# Clé absente tant que « Load Beta Tools » n'a jamais été coché : l'accès par
+# attribut lève alors et fait échouer tout le démarrage de l'extension.
+if user_config.core.get_option('load_beta', default_value=False):
     # pyRevit met déjà 418.extension/lib sur sys.path pour les scripts de
     # bouton ; on le garantit ici, le contexte de démarrage n'offrant pas la
     # même certitude.
