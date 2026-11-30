@@ -2,7 +2,10 @@
 from __future__ import unicode_literals
 
 __title__ = "Chat"
-__doc__ = "Ouvre le panneau OpenArchi ancré dans l'interface Revit."
+__doc__ = ("Ouvre le panneau OpenArchi ancré dans l'interface Revit.\n\n"
+           "Interface web (WebView2) : texte en flux, Markdown rendu, appels "
+           "d'outils et accord sur les irréversibles dans le fil.\n\n"
+           "/connect pour ouvrir une session ChatGPT, /aide pour le reste.")
 __author__ = 'Aliae'
 __version__ = '0.1.10'
 __min_revit_ver__ = 2026
