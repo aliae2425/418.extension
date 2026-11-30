@@ -264,7 +264,6 @@
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
               </Grid.RowDefinitions>
 
@@ -496,7 +495,7 @@
                 (shift/ctrl câblés dans MainWindowView.wire_bulk_selection).
                 Clic sur PDF/DWG d'un item sélectionné → propagé à toute la sélection.
               -->
-              <ScrollViewer Grid.Row="3"
+              <ScrollViewer Grid.Row="2"
                             VerticalScrollBarVisibility="Auto"
                             HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl x:Name="SheetListControl"

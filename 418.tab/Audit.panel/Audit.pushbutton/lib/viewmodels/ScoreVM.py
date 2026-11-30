@@ -11,14 +11,12 @@ except Exception:
         BaseViewModel = object
 
 try:
-    from models import OK, CRITIQUE, libelle as _libelle
+    from models import OK, CRITIQUE
 except Exception:
     try:
-        from lib.models import OK, CRITIQUE, libelle as _libelle
+        from lib.models import OK, CRITIQUE
     except Exception:
         OK, CRITIQUE = 0, 2
-        def _libelle(n):
-            return {0: u'Conforme', 1: u'À revoir', 2: u'Critique'}.get(n, u'Inconnu')
 
 # Géométrie du donut (repère 176x176, centre 88, anneau R=84 / IR=58).
 _CX = _CY = 88.0

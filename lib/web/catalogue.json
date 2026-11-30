@@ -1,0 +1,447 @@
+{
+  "fournisseurs": {
+    "anthropic": {
+      "connexions": {
+        "cle": {
+          "detail": "facturée à l'usage",
+          "env": [
+            "ANTHROPIC_API_KEY"
+          ],
+          "modeles": {
+            "claude-fable-5": {
+              "cout": {
+                "cache": 1,
+                "entree": 10,
+                "sortie": 50
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Fable 5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-06-07"
+            },
+            "claude-fable-5-1": {
+              "cout": {
+                "cache": 0.25,
+                "entree": 10,
+                "sortie": 50
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Fable 5.1",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-01"
+            },
+            "claude-haiku-5-5": {
+              "cout": {
+                "cache": 0.01,
+                "entree": 0.1,
+                "sortie": 0.5
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Haiku 5.5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-10-07"
+            },
+            "claude-opus-4-7": {
+              "cout": {
+                "cache": 0.5,
+                "entree": 5,
+                "sortie": 25
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Opus 4.7",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-04-14"
+            },
+            "claude-opus-4-8": {
+              "cout": {
+                "cache": 0.5,
+                "entree": 5,
+                "sortie": 25
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Opus 4.8",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-05-28"
+            },
+            "claude-opus-5": {
+              "cout": {
+                "cache": 0.5,
+                "entree": 5,
+                "sortie": 25
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Opus 5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-07-24"
+            },
+            "claude-opus-5-5": {
+              "cout": {
+                "cache": 0.2,
+                "entree": 4,
+                "sortie": 20
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Opus 5.5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-22"
+            },
+            "claude-sonnet-4-6": {
+              "cout": {
+                "cache": 0.3,
+                "entree": 3,
+                "sortie": 15
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Sonnet 4.6",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-02-17"
+            },
+            "claude-sonnet-5": {
+              "cout": {
+                "cache": 0.2,
+                "entree": 2,
+                "sortie": 10
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Sonnet 5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-06-29"
+            },
+            "claude-sonnet-5-5": {
+              "cout": {
+                "cache": 0.1,
+                "entree": 2,
+                "sortie": 10
+              },
+              "limite": {
+                "contexte": 1000000,
+                "sortie": 128000
+              },
+              "nom": "Claude Sonnet 5.5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-28"
+            }
+          },
+          "nom": "Clé API"
+        }
+      },
+      "doc": "https://docs.anthropic.com/en/docs/about-claude/models",
+      "nom": "Anthropic"
+    },
+    "openai": {
+      "connexions": {
+        "abonnement": {
+          "_pourquoi": "Le backend Codex n'expose AUCUN catalogue — ni route, ni config, ni cache — et models.dev ne le décrit pas non plus : il décrit l'API facturée au jeton, pas l'abonnement. Cette liste est tenue à la main, et c'est la raison d'être de ce fichier.",
+          "_verifier": "Un nom refusé revient en clair dans l'erreur de l'API. Si un modèle disparaît, le retirer ici ; s'il en arrive un, l'ajouter. Rien ne le signalera tout seul.",
+          "detail": "votre abonnement — ne coûte rien au jeton",
+          "env": [],
+          "modeles": {
+            "gpt-5.6": {
+              "cout": {
+                "cache": 0,
+                "entree": 0,
+                "sortie": 0
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6",
+              "outils": true,
+              "pieces": false,
+              "raisonnement": true,
+              "sorti": ""
+            },
+            "gpt-5.6-luna": {
+              "cout": {
+                "cache": 0,
+                "entree": 0,
+                "sortie": 0
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6 Luna",
+              "outils": true,
+              "pieces": false,
+              "raisonnement": true,
+              "sorti": ""
+            },
+            "gpt-5.6-terra": {
+              "cout": {
+                "cache": 0,
+                "entree": 0,
+                "sortie": 0
+              },
+              "defaut": true,
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6 Terra",
+              "outils": true,
+              "pieces": false,
+              "raisonnement": true,
+              "sorti": ""
+            }
+          },
+          "nom": "ChatGPT Plus / Pro"
+        },
+        "cle": {
+          "detail": "facturée à l'usage",
+          "env": [
+            "OPENAI_API_KEY"
+          ],
+          "modeles": {
+            "gpt-5.5": {
+              "cout": {
+                "cache": 0.5,
+                "entree": 5,
+                "sortie": 30
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.5",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-04-23"
+            },
+            "gpt-5.5-pro": {
+              "cout": {
+                "cache": null,
+                "entree": 30,
+                "sortie": 180
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.5 Pro",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-04-23"
+            },
+            "gpt-5.6": {
+              "cout": {
+                "cache": 0.4,
+                "entree": 4,
+                "sortie": 20
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-07-09"
+            },
+            "gpt-5.6-luna": {
+              "cout": {
+                "cache": 0.02,
+                "entree": 0.2,
+                "sortie": 1.2
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6 Luna",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-07-09"
+            },
+            "gpt-5.6-sol": {
+              "cout": {
+                "cache": 0.4,
+                "entree": 4,
+                "sortie": 20
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6 Sol",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-07-09"
+            },
+            "gpt-5.6-terra": {
+              "cout": {
+                "cache": 0.2,
+                "entree": 2,
+                "sortie": 12
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-5.6 Terra",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-07-09"
+            },
+            "gpt-6-astra": {
+              "cout": {
+                "cache": 1,
+                "entree": 10,
+                "sortie": 50
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-6 Astra",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-04"
+            },
+            "gpt-6-luna": {
+              "cout": {
+                "cache": 0.01,
+                "entree": 0.1,
+                "sortie": 0.5
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-6 Luna",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-22"
+            },
+            "gpt-6-sol": {
+              "cout": {
+                "cache": 0.2,
+                "entree": 2,
+                "sortie": 10
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-6 Sol",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-22"
+            },
+            "gpt-6.1-sol": {
+              "cout": {
+                "cache": 0.1,
+                "entree": 2,
+                "sortie": 10
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "GPT-6.1 Sol",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-09-29"
+            },
+            "gpt-daybreak-blue-latest": {
+              "cout": {
+                "cache": 0.4,
+                "entree": 4,
+                "sortie": 20
+              },
+              "limite": {
+                "contexte": 1050000,
+                "sortie": 128000
+              },
+              "nom": "Daybreak Blue",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-08-07"
+            },
+            "gpt-daybreak-red-latest": {
+              "cout": {
+                "cache": 1.25,
+                "entree": 12.5,
+                "sortie": 75
+              },
+              "limite": {
+                "contexte": 400000,
+                "sortie": 128000
+              },
+              "nom": "Daybreak Red",
+              "outils": true,
+              "pieces": true,
+              "raisonnement": true,
+              "sorti": "2026-08-07"
+            }
+          },
+          "nom": "Clé API"
+        }
+      },
+      "doc": "https://platform.openai.com/docs/models",
+      "nom": "OpenAI"
+    }
+  },
+  "genere": "2026-10-12T10:45:29Z",
+  "source": "https://models.dev/api.json",
+  "version": 2
+}

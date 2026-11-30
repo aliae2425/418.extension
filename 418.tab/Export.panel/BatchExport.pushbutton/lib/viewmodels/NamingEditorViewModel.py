@@ -108,8 +108,7 @@ class NamingEditorViewModel(BaseViewModel):
     (voir `TokensFiltres`, filtrés depuis `AvailableTokens` selon
     `FiltreSource`). Le VM n'a pas accès au curseur du TextBox --
     l'insertion à la position du curseur est câblée côté VUE
-    (NamingEditorView) ; `inserer_token` ci-dessous n'est qu'un repli qui
-    ajoute le jeton en fin de motif (utilisable hors contexte WPF, ex. tests).
+    (NamingEditorView).
     """
 
     def __init__(self, kind, naming_service=None):
@@ -245,18 +244,6 @@ class NamingEditorViewModel(BaseViewModel):
             except Exception:
                 pass
         return self._pattern
-
-    # ------------------------------------------------------------------
-    # Insertion de jeton (repli sans curseur -- append en fin de motif)
-    # ------------------------------------------------------------------
-
-    def inserer_token(self, token):
-        """Ajoute `token` en fin de motif. Repli utilisable hors contexte
-        WPF (tests, absence de curseur) -- l'insertion à la position du
-        curseur est gérée côté vue (NamingEditorView)."""
-        if not token:
-            return
-        self._set_pattern(self._pattern + token)
 
     # ------------------------------------------------------------------
     # Persistance

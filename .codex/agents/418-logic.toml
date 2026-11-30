@@ -14,7 +14,7 @@ Les couches `services/` et `data/` des boutons, et le socle non-UI :\r
   `NamingService`, `SheetCollectionService`\r
 - `BatchExport.pushbutton/lib/services/formats/` — `PdfExporterService`, `DwgExporterService`\r
 - `BatchExport.pushbutton/lib/data/sheets/` — `SheetParameterRepository`\r
-- `Tools.panel/**/lib/services/` — duplication et renommage feuilles/vues\r
+- `{Duplicate,Rename}.panel/**/lib/services/` — duplication et renommage feuilles/vues\r
 - `lib/core/` (socle) — `AppPaths`, `UserConfig`, `sanitize`, `transaction`,\r
   `selection`, `bulk_edit`, `rename_service`, `token_expander`\r
 \r

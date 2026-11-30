@@ -1,0 +1,662 @@
+/* La mise en forme du chat. Toute valeur vient de `tokens.css` — une couleur
+ * écrite en dur ici ne suivrait pas le thème de Revit.
+ *
+ * Contrainte de départ, et elle décide de presque tout : le volet est ANCRÉ.
+ * Il fait souvent 340 px de large, parfois 2500 quand on l'ancre en bas. La
+ * mise en page doit tenir aux deux bouts, donc : une seule colonne, rien de
+ * fixe en largeur, et des bulles bornées en `ch` plutôt qu'en pourcentage —
+ * une ligne de 200 caractères ne se lit pas, même s'il y a la place.
+ */
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police);
+  font-size: var(--t-base);
+  line-height: var(--interligne);
+  /* Le texte d'un chat se relit et se copie : c'est la seule chose que les
+     bulles WPF savaient faire et qu'on n'a pas le droit de perdre. */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ------------------------------------------------------------------ le fil */
+
+/* Une seule barre de défilement pour tout le volet. Celle de Windows est
+   large, grise et carrée : elle datait le panneau à elle seule. */
+#fil, #saisie, .outil pre, .bulle .tableau {
+  scrollbar-width: thin;
+  scrollbar-color: var(--trait-survol) transparent;
+}
+#fil::-webkit-scrollbar,
+#saisie::-webkit-scrollbar,
+.outil pre::-webkit-scrollbar,
+.bulle .tableau::-webkit-scrollbar { width: 10px; height: 10px; }
+
+/* Le pouce est peint DANS la boîte de contenu, bordure transparente : c'est
+   ce qui lui donne sa marge sans réserver de gouttière séparée. */
+#fil::-webkit-scrollbar-thumb,
+#saisie::-webkit-scrollbar-thumb,
+.outil pre::-webkit-scrollbar-thumb,
+.bulle .tableau::-webkit-scrollbar-thumb {
+  background: var(--trait-survol);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 99px;
+}
+#fil::-webkit-scrollbar-thumb:hover,
+#saisie::-webkit-scrollbar-thumb:hover,
+.outil pre::-webkit-scrollbar-thumb:hover,
+.bulle .tableau::-webkit-scrollbar-thumb:hover {
+  background-color: var(--texte-eteint);
+}
+/* Pas de flèches : elles ajoutent deux boutons gris que personne ne clique. */
+#fil::-webkit-scrollbar-button,
+#saisie::-webkit-scrollbar-button,
+.outil pre::-webkit-scrollbar-button,
+.bulle .tableau::-webkit-scrollbar-button { display: none; }
+
+#fil {
+  flex: 1;
+  min-height: 0;                 /* sans ça, un flex enfant refuse de défiler */
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--e4) var(--e3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.tour { display: flex; flex-direction: column; gap: var(--e2); }
+
+/* ---------------------------------------------------------------- l'accueil */
+
+/* Centré et aéré : c'est un volet vide, pas une conversation commencée. Il
+   disparaît dès le premier message, poussé hors de vue par le fil. */
+.accueil {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e3);
+  margin: auto 0;
+  padding: var(--e5) var(--e4);
+  text-align: center;
+  color: var(--texte-faible);
+}
+.accueil p { margin: 0; max-width: 32ch; }
+
+/* `currentColor` hérite de la couleur du bloc : le thème s'applique sans
+   seconde variante ni règle de bascule. */
+.accueil .logo { color: var(--texte-eteint); }
+
+/* ---------------------------------------------------------------- les bulles */
+
+.bulle {
+  padding: var(--e2) var(--e3);
+  border-radius: var(--r-moyen);
+  /* 68ch : au-delà, l'œil perd la ligne suivante. Le `min()` garde la borne
+     utile quand le volet est étroit. */
+  max-width: min(68ch, 92%);
+  overflow-wrap: anywhere;
+  animation: apparait var(--doux);
+}
+
+@keyframes apparait {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.bulle.moi {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--texte-accent);
+  /* Le coin coupé côté expéditeur : ça dit qui parle sans écrire un nom. */
+  border-bottom-right-radius: var(--r-petit);
+}
+.bulle.moi code { background: rgba(255, 255, 255, .22); }
+
+.bulle.lui {
+  align-self: flex-start;
+  background: var(--bulle-reponse);
+  border-bottom-left-radius: var(--r-petit);
+}
+
+/* Le curseur de frappe ne vit que pendant le flux : c'est lui qui distingue
+   « ça arrive » de « c'est fini, et c'était court ». */
+.bulle.ecrit::after {
+  content: "";
+  display: inline-block;
+  width: .5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  opacity: .65;
+  animation: clignote 1.1s steps(2) infinite;
+}
+@keyframes clignote { 50% { opacity: 0; } }
+
+/* ------------------------------------------------------- le raisonnement */
+
+details.raisonnement {
+  align-self: flex-start;
+  max-width: min(68ch, 92%);
+  font-size: var(--t-petit);
+  color: var(--texte-faible);
+  border-left: 2px solid var(--trait);
+  padding-left: var(--e3);
+}
+details.raisonnement > summary {
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  color: var(--texte-eteint);
+  padding: 2px 0;
+}
+details.raisonnement > summary::-webkit-details-marker { display: none; }
+details.raisonnement > summary::before {
+  content: "▸ ";
+  display: inline-block;
+  transition: transform var(--vif);
+}
+details.raisonnement[open] > summary::before { transform: rotate(90deg); }
+details.raisonnement > summary:hover { color: var(--texte-faible); }
+details.raisonnement .corps { padding-bottom: var(--e1); }
+
+/* --------------------------------------------------------- appels d'outils */
+
+.outil {
+  align-self: stretch;
+  border: 1px solid var(--trait);
+  border-radius: var(--r-petit);
+  background: var(--carte);
+  font-size: var(--t-petit);
+  overflow: hidden;
+  transition: border-color var(--doux);
+}
+
+/* Repliée par défaut : une conversation de dix appels devient illisible si
+   chacun déroule sa sortie. L'intéressant est le nom et l'état. */
+.outil > .tete {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+  padding: var(--e2) var(--e3);
+  /* Le volet peut être très étroit : les arguments cèdent avant le nom. */
+  min-width: 0;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.outil > .tete::-webkit-details-marker { display: none; }
+
+/* Le chevron en tête, et pas le marqueur natif : il se place mal et ne se
+   colore pas. */
+.outil > .tete::before {
+  content: "▸";
+  color: var(--texte-eteint);
+  transition: transform var(--vif);
+  display: inline-block;
+  flex: 0 0 auto;
+}
+.outil[open] > .tete::before { transform: rotate(90deg); }
+.outil > .tete:hover { background: var(--voile); }
+
+/* Une carte sans sortie n'a rien à déplier : le chevron mentirait. */
+.outil:not(:has(pre)) > .tete { cursor: default; }
+.outil:not(:has(pre)) > .tete::before { visibility: hidden; }
+.outil:not(:has(pre)) > .tete:hover { background: none; }
+.outil .nom {
+  font-family: var(--police-fixe);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.outil .args {
+  flex: 1;
+  min-width: 0;
+  color: var(--texte-eteint);
+  font-family: var(--police-fixe);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outil .etat { white-space: nowrap; color: var(--texte-faible); }
+
+/* Une pastille plutôt qu'un mot de plus : à 11 px, la couleur se lit avant
+   le texte, et elle tient quand le volet est étroit. */
+.outil .etat::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--e1);
+  border-radius: 99px;
+  background: currentColor;
+  vertical-align: middle;
+}
+.outil[data-etat="en_cours"] .etat { color: var(--accent); }
+.outil[data-etat="en_cours"] .etat::before { animation: pulse 1.2s infinite; }
+.outil[data-etat="fait"]  .etat { color: var(--succes); }
+.outil[data-etat="echec"] .etat,
+.outil[data-etat="refuse"] .etat { color: var(--erreur); }
+.outil[data-etat="attente_accord"] .etat { color: var(--alerte); }
+.outil[data-etat="attente_accord"] {
+  border-color: var(--alerte);
+  box-shadow: var(--ombre);
+}
+@keyframes pulse { 50% { opacity: .25; } }
+
+.outil pre {
+  margin: 0;
+  padding: var(--e2) var(--e3);
+  border-top: 1px solid var(--trait);
+  background: var(--voile);
+  font-family: var(--police-fixe);
+  font-size: var(--t-petit);
+  color: var(--texte-faible);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Une sortie d'outil peut faire 6 000 caractères : on la borne, elle
+     défile, et elle ne noie pas la conversation. */
+  max-height: 11em;
+  overflow-y: auto;
+}
+
+/* ------------------------------------------------------------- l'accord */
+
+/* Tant qu'un accord est demandé, la carte ne se referme pas : replier
+   cacherait les boutons, et l'architecte attendrait une question qu'il ne
+   voit plus. */
+.outil[data-etat="attente_accord"] > .tete {
+  cursor: default;
+  pointer-events: none;
+}
+.outil[data-etat="attente_accord"] > .tete::before { visibility: hidden; }
+
+/* La demande vit DANS le fil, jamais dans une modale : une modale cacherait
+   précisément ce sur quoi on se prononce. */
+.accord {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  align-items: center;
+  padding: var(--e2) var(--e3) var(--e3);
+  border-top: 1px solid var(--trait);
+}
+.accord .avertit {
+  flex: 1 1 14ch;
+  color: var(--alerte);
+  font-size: var(--t-petit);
+}
+.accord button {
+  padding: var(--e1) var(--e3);
+  border-radius: var(--r-petit);
+  border: 1px solid var(--trait);
+  background: var(--champ);
+  color: var(--texte);
+  font: inherit;
+  font-size: var(--t-petit);
+  cursor: pointer;
+  transition: background var(--vif), border-color var(--vif);
+}
+.accord button:hover { background: var(--champ-survol); }
+.accord button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Refuser est premier dans le DOM — donc premier au Tab — et porte la couleur
+   d'alerte sans être rempli : le geste sûr doit être le plus facile, et le
+   geste coûteux ne doit pas être le plus attirant. */
+.accord button.refuser { border-color: var(--erreur); color: var(--erreur); }
+.accord button.accorder { border-color: var(--succes); color: var(--succes); }
+
+/* ------------------------------------------------------------ l'attente */
+
+/* Elle reste SOUS ce qui arrive : elle dit « ça continue », pas « ça a
+   commencé ». Un tour avec outils dure vingt à soixante secondes, et un
+   volet muet pendant ce temps-là passe pour figé. */
+/* Un CONTENEUR, pas une bulle : la bulle est dedans, le chronomètre est
+   dessous, hors d'elle. Un chiffre enfermé dans la bulle se lit comme une
+   partie du message ; dehors, il se lit comme ce qu'il est — une mesure. */
+.attente {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--e1);
+  max-width: min(68ch, 92%);
+  animation: apparait var(--doux);
+}
+
+/* La bulle d'attente a la même forme qu'une bulle de réponse : c'est la
+   place que la réponse prendra, annoncée. */
+.attente .pense {
+  padding: var(--e2) var(--e3);
+  border-radius: var(--r-moyen);
+  border-bottom-left-radius: var(--r-petit);
+  background: var(--bulle-reponse);
+  color: var(--texte-faible);
+}
+
+.attente .pulse { animation: respire 1.8s ease-in-out infinite; }
+@keyframes respire { 50% { opacity: .45; } }
+
+/* Trois points qui suivent le mot, en CSS plutôt qu'en JS : une animation de
+   plus à arrêter serait une de trop. */
+.attente .pulse::after {
+  content: "…";
+  animation: points 1.8s steps(4) infinite;
+  clip-path: inset(0 100% 0 0);
+}
+@keyframes points { to { clip-path: inset(0 0 0 0); } }
+
+/* Chiffres à chasse fixe : sans ça la ligne sautille à chaque seconde, le 1
+   étant plus étroit que le 8. Plus petit et plus pâle que le mot : c'est un
+   repère, pas l'information.
+
+   Aligné sur le texte de la bulle, pas sur son bord : la ligne pend sinon
+   sous le coin arrondi et paraît décrochée. */
+.attente .duree {
+  padding-left: var(--e3);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-petit);
+  color: var(--texte-eteint);
+}
+
+/* Une fois le tour fini, le temps RESTE — mais discrètement : on le relit
+   quand on se demande si un outil traîne, pas le reste du temps. */
+.attente.fige { gap: 0; margin-top: calc(var(--e1) * -1); }
+.attente.fige .duree { font-style: italic; }
+
+/* --------------------------------------------------- étapes et erreurs */
+
+.etape {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: var(--t-petit);
+  color: var(--texte-eteint);
+  font-style: italic;
+}
+.etape::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: var(--trait-survol);
+}
+
+.erreur {
+  align-self: stretch;
+  padding: var(--e2) var(--e3);
+  border-radius: var(--r-petit);
+  border: 1px solid var(--erreur);
+  background: var(--voile);
+  color: var(--erreur);
+  font-size: var(--t-petit);
+}
+
+/* ------------------------------------------------ markdown dans les bulles */
+
+.bulle > :first-child { margin-top: 0; }
+.bulle > :last-child { margin-bottom: 0; }
+.bulle p { margin: 0 0 var(--e2); }
+.bulle h3, .bulle h4, .bulle h5, .bulle h6 {
+  margin: var(--e3) 0 var(--e2);
+  font-size: var(--t-grand);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bulle h5, .bulle h6 { font-size: var(--t-base); }
+.bulle ul, .bulle ol { margin: 0 0 var(--e2); padding-left: var(--e5); }
+.bulle li { margin-bottom: var(--e1); }
+
+.bulle code {
+  font-family: var(--police-fixe);
+  font-size: .92em;
+  background: var(--voile);
+  padding: 1px 5px;
+  border-radius: var(--r-petit);
+}
+
+/* Un tableau peut dépasser un volet de 340 px : il défile DANS son coin,
+   jamais la page. C'est la règle qui évite la barre horizontale générale. */
+.bulle .tableau {
+  overflow-x: auto;
+  margin: 0 0 var(--e2);
+}
+.bulle table {
+  border-collapse: collapse;
+  font-size: var(--t-petit);
+  min-width: 100%;
+}
+.bulle th, .bulle td {
+  border: 1px solid var(--trait);
+  padding: var(--e1) var(--e2);
+  text-align: left;
+  white-space: nowrap;
+}
+.bulle th { background: var(--voile); font-weight: 600; }
+
+/* ------------------------------------------------------------- la saisie */
+
+/* ----------------------------------------------- propositions de commandes */
+
+/* Au-dessus de la saisie, dans le flux : en superposition elle masquerait la
+   dernière réponse, qu'on relit justement en tapant la commande suivante. */
+#suggestions {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--trait);
+  background: var(--carte);
+  max-height: 40vh;
+  overflow-y: auto;
+}
+#suggestions[hidden] { display: none; }
+
+.choix {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e2);
+  width: 100%;
+  padding: var(--e2) var(--e3);
+  border: none;
+  background: none;
+  color: var(--texte);
+  font: inherit;
+  font-size: var(--t-petit);
+  text-align: left;
+  cursor: pointer;
+}
+.choix:hover { background: var(--voile); }
+
+/* Un MENU est un choix qu'on a demandé, pas une aide à la frappe : il porte
+   un liseré d'accent en tête pour qu'on voie d'un coup d'œil qu'on est en
+   train de choisir, et non en train de taper. */
+#suggestions.menu { border-top-color: var(--accent); }
+#suggestions.menu .choix .nom { font-family: var(--police); }
+
+/* Le choix courant porte une barre à gauche, pas seulement un fond : au
+   clavier on suit un repère de position, et un simple gris se confond avec
+   le survol de la souris. */
+.choix.actif {
+  background: var(--voile);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* L'arbre de `/model` : un en-tête de connexion, ses modèles en retrait.
+   Le retrait est une MARGE, pas des espaces dans le libellé — `nowrap` les
+   replierait en un seul. */
+.choix.groupe .nom { font-weight: 700; }
+.choix.groupe .aide { color: var(--texte-eteint); }
+.choix.sous .nom { padding-left: var(--e4); font-weight: 500; }
+
+.choix .nom {
+  font-family: var(--police-fixe);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.choix .args {
+  font-family: var(--police-fixe);
+  color: var(--texte-eteint);
+  white-space: nowrap;
+}
+/* L'aide cède la première quand le volet est étroit : le nom doit rester
+   entier, c'est lui qu'on complète. */
+.choix .aide {
+  flex: 1;
+  min-width: 0;
+  color: var(--texte-faible);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#barre {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--e2);
+  padding: var(--e2) var(--e3);
+  border-top: 1px solid var(--trait);
+  background: var(--fond);
+}
+
+#saisie {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  /* Cinq lignes, puis ça défile. `lh` dit « hauteur de ligne » — l'écrire en
+     em obligerait à refaire le calcul à chaque changement d'interligne. */
+  max-height: calc(5lh + var(--e2) * 2 + 2px);
+  /* Caché TANT QUE le champ grandit : une barre qui apparaît sur deux lignes
+     de texte, alors qu'il reste de la place, donne l'impression d'être à
+     l'étroit. Le JS la rallume quand la hauteur est vraiment atteinte. */
+  overflow-y: hidden;
+  padding: var(--e2) var(--e3);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-moyen);
+  background: var(--champ);
+  color: var(--texte);
+  font: inherit;
+  transition: border-color var(--vif);
+}
+
+#saisie.deborde { overflow-y: auto; }
+#saisie::placeholder { color: var(--texte-eteint); }
+#saisie:hover { border-color: var(--trait-survol); }
+#saisie:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#action {
+  flex: 0 0 auto;
+  padding: var(--e2) var(--e4);
+  border: 1px solid transparent;
+  border-radius: var(--r-moyen);
+  background: var(--accent);
+  color: var(--texte-accent);
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--vif);
+}
+#action:hover { background: var(--accent-survol); }
+#action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#action.stop { background: var(--erreur); }
+#action:disabled { background: var(--texte-eteint); cursor: default; }
+
+#pied {
+  padding: 0 var(--e3) var(--e2);
+  font-size: var(--t-petit);
+  color: var(--texte-eteint);
+  background: var(--fond);
+  min-height: 1.5em;
+}
+
+/* --- la modale de clé -------------------------------------------------------
+   `<dialog>` natif : le fond inerte, le focus piégé et Échap viennent du
+   navigateur. On ne pose ici que l'apparence. */
+
+#modale-cle {
+  /* Le volet est étroit — une largeur fixe déborderait. */
+  width: min(92vw, 26rem);
+  padding: 0;
+  border: 1px solid var(--trait);
+  border-radius: var(--r-moyen);
+  background: var(--carte);
+  color: var(--texte);
+  box-shadow: var(--ombre);
+}
+#modale-cle::backdrop { background: rgba(0, 0, 0, .45); }
+
+#modale-cle form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+  padding: var(--e4);
+}
+#modale-cle h2 {
+  margin: 0;
+  font-size: var(--t-grand);
+  font-weight: 600;
+}
+#cle-aide {
+  margin: 0;
+  color: var(--texte-faible);
+  font-size: var(--t-petit);
+  line-height: var(--interligne);
+  /* Une URL de documentation n'a pas d'espace où se couper. */
+  overflow-wrap: anywhere;
+}
+#cle-valeur {
+  padding: var(--e2) var(--e3);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-petit);
+  background: var(--champ);
+  color: var(--texte);
+  font-family: var(--police-fixe);
+  font-size: var(--t-base);
+}
+#cle-valeur:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+#modale-cle menu {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e2);
+  margin: 0;
+  padding: 0;
+}
+#modale-cle menu button {
+  padding: var(--e2) var(--e4);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-petit);
+  background: var(--champ);
+  color: var(--texte);
+  font: inherit;
+  font-size: var(--t-base);
+  cursor: pointer;
+  transition: background var(--vif), border-color var(--vif);
+}
+#modale-cle menu button:hover {
+  border-color: var(--trait-survol);
+  background: var(--champ-survol);
+}
+#cle-ok {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--texte-accent);
+}
+#cle-ok:hover {
+  border-color: var(--accent-survol);
+  background: var(--accent-survol);
+}

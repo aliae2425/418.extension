@@ -64,20 +64,3 @@ class UIResourceLoader(object):
             except Exception as e:
                 print('UIResourceLoader: Erreur chargement {}: {}'.format(name, e))
         return True
-
-    def merge_resource(self, xaml_path):
-        if not os.path.exists(xaml_path):
-            return False
-        wpf = _load_wpf()
-        if wpf is None:
-            return False
-        Uri, UriKind, ResourceDictionary = wpf
-        try:
-            rd = ResourceDictionary()
-            uri_str = 'file:///' + xaml_path.replace('\\', '/').replace(':', ':/')
-            rd.Source = Uri(uri_str, UriKind.Absolute)
-            self._win.Resources.MergedDictionaries.Add(rd)
-            return True
-        except Exception as e:
-            print('UIResourceLoader: Erreur merge_resource {}: {}'.format(xaml_path, e))
-            return False

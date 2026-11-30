@@ -1,8 +1,10 @@
 layout:
   - "418"
-  - Audit
+  - Export
   - Manage
+  - Duplicate
+  - Rename
   - Tools
   - Align
-  - Export
   - OpenArchi
+  - Audit
