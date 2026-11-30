@@ -71,10 +71,6 @@ class MainViewModel(BaseViewModel):
     def Avertissement(self):
         return self._contraintes.Avertissement
 
-    @property
-    def ADesParametres(self):
-        return len(self.Parametres) > 0
-
     # -------------------------------------------------------- saisie éditable
 
     @property

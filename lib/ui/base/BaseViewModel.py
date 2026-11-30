@@ -26,26 +26,6 @@ try:
 except Exception:
     _AppPaths = None
 
-try:
-    from ui.helpers.DarkMode import is_dark as _is_dark
-except Exception:
-    def _is_dark():
-        return False
-
-
-def _resolve_logo_path():
-    # Chemin absolu du logo selon le thème ; '' si indisponible.
-    if _AppPaths is None:
-        return ''
-    try:
-        dark = bool(_is_dark())
-    except Exception:
-        dark = False
-    try:
-        return _AppPaths().logo_path(dark=dark)
-    except Exception:
-        return ''
-
 
 def _resolve_brand_logo_path():
     # Logo de la pastille de marque : le fond (dégradé accent) est TOUJOURS
@@ -61,11 +41,6 @@ def _resolve_brand_logo_path():
 
 class _LogoMixin(object):
     """Propriétés de logo communes aux deux variantes de BaseViewModel."""
-
-    @property
-    def LogoPath(self):
-        # Chemin absolu du logo commun, thème-aware. Bindable en Source.
-        return _resolve_logo_path()
 
     @property
     def BrandLogoPath(self):

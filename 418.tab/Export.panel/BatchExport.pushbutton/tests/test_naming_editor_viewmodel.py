@@ -224,18 +224,6 @@ class TestNamingEditorViewModelFiltreSource(unittest.TestCase):
         self.assertEqual(self.vm.TokensFiltres, [])
 
 
-class TestNamingEditorViewModelInsererToken(unittest.TestCase):
-    def test_inserer_token_ajoute_en_fin_de_motif(self):
-        vm = NamingEditorViewModel('sheet', naming_service=FakeNamingService(pattern=u'{numero}'))
-        vm.inserer_token(u'_{nom}')
-        self.assertEqual(vm.Pattern, u'{numero}_{nom}')
-
-    def test_inserer_token_vide_ne_change_rien(self):
-        vm = NamingEditorViewModel('sheet', naming_service=FakeNamingService(pattern=u'{numero}'))
-        vm.inserer_token(u'')
-        self.assertEqual(vm.Pattern, u'{numero}')
-
-
 class TestNamingEditorViewModelEnregistrer(unittest.TestCase):
     def test_enregistrer_appelle_save_avec_le_pattern_courant(self):
         service = FakeNamingService(pattern=u'{numero}')

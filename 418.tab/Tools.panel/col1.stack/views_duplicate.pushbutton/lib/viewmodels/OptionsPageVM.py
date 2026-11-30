@@ -145,11 +145,6 @@ class OptionsPageVM(BaseViewModel):
         self._source_items = list(items or [])
         self._recompute_preview()
 
-    def set_source_names(self, names):
-        """Compatibilité : convertit une liste de noms en items sans type."""
-        self._source_items = [(nom, u'') for nom in (names or [])]
-        self._recompute_preview()
-
     # ------------------------------------------------------------------
     # Logique de preview
     # ------------------------------------------------------------------

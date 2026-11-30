@@ -53,13 +53,6 @@ class RenameService(object):
         """Message d'erreur si l'expression régulière est invalide, sinon vide."""
         return self._regex_error
 
-    @property
-    def is_valid(self):
-        """False si le mode regex est actif et l'expression invalide."""
-        if self.use_regex and self.rechercher:
-            return self._pattern is not None
-        return True
-
     def apply(self, name, index=1, context=None, rang=None):
         """Retourne prefixe + substitution(name) + suffixe, tokens résolus.
 
