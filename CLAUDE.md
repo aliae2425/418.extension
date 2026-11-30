@@ -277,7 +277,7 @@ lib/
 └── ui/
     ├── base/     BaseViewModel, BaseWindow, RailWindow,
     │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM,
-│             DuplicationFeuillesVM
+    │             DuplicationFeuillesVM
     ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime,
     │             FlowMarkdown
     ├── OpenArchiPanel · OpenArchiChatVM · OpenArchiConfig
