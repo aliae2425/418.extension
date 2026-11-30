@@ -201,18 +201,20 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Grid Margin="0,3">
+                  <Grid x:Name="LigneFeuille" Margin="0,3">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="90"/>
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0"
+                    <TextBlock x:Name="NumeroFeuille"
+                               Grid.Column="0"
                                Text="{Binding Numero}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                FontSize="12.5"/>
-                    <TextBlock Grid.Column="1"
+                    <TextBlock x:Name="NomFeuille"
+                               Grid.Column="1"
                                Text="{Binding Nom}"
                                Foreground="{DynamicResource TextPrimaryBrush}"
                                FontSize="12.5"
@@ -225,6 +227,15 @@
                                FontStyle="Italic"
                                TextTrimming="CharacterEllipsis"/>
                   </Grid>
+                  <DataTemplate.Triggers>
+                    <!-- Feuille décochée dans la modale d'ordre : exclue de
+                         l'export du jeu, grisée et barrée. -->
+                    <DataTrigger Binding="{Binding Inclus}" Value="False">
+                      <Setter TargetName="LigneFeuille" Property="Opacity" Value="0.45"/>
+                      <Setter TargetName="NumeroFeuille" Property="TextDecorations" Value="Strikethrough"/>
+                      <Setter TargetName="NomFeuille" Property="TextDecorations" Value="Strikethrough"/>
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

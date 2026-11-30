@@ -329,6 +329,27 @@ class TestRunParJeu(unittest.TestCase):
                                    (u'Jeu A', True, False, False)]))
         self.assertEqual(self.appels, [u'pdf_feuille'])
 
+    def test_feuille_exclue_ne_sort_dans_aucun_format(self):
+        self.orch._get_collection_sheets = lambda doc, coll: [
+            FakeSheet(u'A101', u'RDC'), FakeSheet(u'A102', u'R+1')]
+        vus = []
+        self.orch._export_pdf_collection = (
+            lambda doc, sheets, *a, **kw: vus.extend(
+                s.SheetNumber for s in sheets) or (True, u''))
+        self.assertTrue(self.orch.run(
+            None, [(u'Jeu A', True, True, True)], destination=self.dossier,
+            exclusions={u'Jeu A': [u'A102']}))
+        self.assertEqual(vus, [u'A101'])
+        self.assertEqual(self.appels, [u'dwg_feuille'])
+
+    def test_jeu_entierement_exclu_est_saute(self):
+        messages = []
+        self.assertTrue(self.orch.run(
+            None, [(u'Jeu A', True, False, True)], log_cb=messages.append,
+            destination=self.dossier, exclusions={u'Jeu A': [u'A101']}))
+        self.assertEqual(self.appels, [])
+        self.assertTrue(any(u'exclues' in m for m in messages), messages)
+
     def test_flags_vide_ne_leve_pas_et_sort_proprement(self):
         messages = []
         res = self.orch.run(None, [], log_cb=messages.append,

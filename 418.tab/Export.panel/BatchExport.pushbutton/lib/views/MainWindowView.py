@@ -496,7 +496,7 @@ class MainWindowView(BaseWindow):
         if vm is None:
             return
         try:
-            self._vm.appliquer_ordre_jeu(titre, vm.Numeros)
+            self._vm.appliquer_ordre_jeu(titre, vm.Numeros, exclues=vm.Exclues)
         except Exception:
             pass
         # `appliquer_ordre_jeu` appelle `refresh_par_jeu()`, qui remplace les
@@ -547,7 +547,12 @@ class MainWindowView(BaseWindow):
         except Exception:
             pass
         view.show()
-        return vm if vm.Valide else None
+        if not vm.Valide:
+            # Les cases d'exclusion ont basculé les items de la carte :
+            # Annuler / ✕ / Alt+F4 les remettent comme à l'ouverture.
+            vm.restaurer()
+            return None
+        return vm
 
     def wire_navigation(self):
         if self._window is None:

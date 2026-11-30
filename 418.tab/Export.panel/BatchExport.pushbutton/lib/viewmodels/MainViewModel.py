@@ -148,6 +148,10 @@ _BADGES_DEFAUT = (False, True, False, False)
 _CFG_KEY_ORDRE_JEUX = 'jeux_ordre'
 _CFG_KEY_ORDRE_MANUEL = 'manuel_ordre'
 
+# Feuilles exclues de l'export de leur jeu (cases de la même modale), en
+# JSON : {titre: [numero, ...]}. Même indexation par titre que l'ordre.
+_CFG_KEY_EXCLUES_JEUX = 'jeux_exclues'
+
 # Mode « feuille par feuille » : export combiné en un seul PDF + titre de ce
 # PDF. Persistés via UserConfig (namespace 'batch_export'). Transmis à
 # ExportOrchestrator.run_manual() par lancer_export_manuel().
@@ -285,6 +289,7 @@ class MainViewModel(BaseViewModel):
         # `jeux_ordre` / `manuel_ordre`). Même limite assumée que les badges :
         # indexé par TITRE de jeu, donc un jeu renommé repart en ordre naturel.
         self._ordre_jeux = self._charger_ordre_jeux()
+        self._exclues_jeux = self._charger_ordre_jeux(_CFG_KEY_EXCLUES_JEUX)
         self._ordre_manuel = self._charger_ordre_manuel()
 
         # Export (Task 3) : retour visuel (progress_cb/log_cb de l'orchestrateur)
@@ -477,10 +482,11 @@ class MainViewModel(BaseViewModel):
             return []
         return [u'{}'.format(n) for n in brut]
 
-    def _charger_ordre_jeux(self):
-        """Relit `{titre: [numero, ...]}`. Entrée malformée -> ignorée."""
+    def _charger_ordre_jeux(self, cle=_CFG_KEY_ORDRE_JEUX):
+        """Relit `{titre: [numero, ...]}` (ordre, ou exclusions sous
+        `jeux_exclues`). Entrée malformée -> ignorée."""
         try:
-            brut = self._cfg_get(_CFG_KEY_ORDRE_JEUX, u'')
+            brut = self._cfg_get(cle, u'')
             charge = json.loads(brut) if brut else None
         except Exception:
             charge = None
@@ -519,13 +525,21 @@ class MainViewModel(BaseViewModel):
             return []
         return numeros
 
-    def appliquer_ordre_jeu(self, titre, numeros):
-        """Enregistre l'ordre d'impression de `titre` et le répercute.
+    def appliquer_ordre_jeu(self, titre, numeros, exclues=None):
+        """Enregistre l'ordre d'impression de `titre` -- et ses feuilles
+        `exclues` de l'export -- puis les répercute.
 
         Ordre vide ou déjà naturel = retour au défaut : l'entrée est alors
         SUPPRIMÉE plutôt que stockée, sinon la config accumulerait des listes
-        mortes pour chaque jeu simplement ouvert dans la modale.
+        mortes pour chaque jeu simplement ouvert dans la modale. Idem pour
+        une liste d'exclusions vide.
         """
+        exclues = self._numeros(list(exclues or ()))
+        if exclues:
+            self._exclues_jeux[titre] = exclues
+        else:
+            self._exclues_jeux.pop(titre, None)
+        self._enregistrer_ordre(_CFG_KEY_EXCLUES_JEUX, self._exclues_jeux)
         numeros = self._si_pas_naturel(self._numeros(list(numeros or ())))
         if numeros:
             self._ordre_jeux[titre] = numeros
@@ -722,7 +736,9 @@ class MainViewModel(BaseViewModel):
                 if not nom_projete:
                     nom_projete = u"{}{}".format(numero, nom)
 
-                sheets_out.append(SheetItemVM(numero, nom, nom_projete))
+                sheets_out.append(SheetItemVM(
+                    numero, nom, nom_projete,
+                    inclus=numero not in self._exclues_jeux.get(titre, ())))
 
             # Ordre d'impression du carnet : celui réorganisé à la main pour
             # ce jeu, sinon le numéro en ordre naturel. MÊME appel que
@@ -763,7 +779,8 @@ class MainViewModel(BaseViewModel):
         # Chiffres du LOG : état courant des badges.
         nb_jeux_qualifies = len([c for c in collections_out if c.Qualified])
         nb_feuilles_qualifiees = sum(
-            len(c.Sheets) for c in collections_out if c.Qualified)
+            len([s for s in c.Sheets if s.Inclus])
+            for c in collections_out if c.Qualified)
 
         # Log du résultat du refresh
         self._log(u'AUTO',
@@ -831,7 +848,8 @@ class MainViewModel(BaseViewModel):
 
     @property
     def NbFeuillesQualifiees(self):
-        return sum(len(c.Sheets) for c in self._collections if c.Qualified)
+        return sum(len([s for s in c.Sheets if s.Inclus])
+                   for c in self._collections if c.Qualified)
 
     # ------------------------------------------------------------------
     # Mode « feuille par feuille » (manuel)
@@ -1755,6 +1773,7 @@ class MainViewModel(BaseViewModel):
                 log_cb=log_cb,
                 destination=self.DestinationPath,
                 ordres=self._ordre_jeux,
+                exclusions=self._exclues_jeux,
             ) is not False
         except Exception as exc:
             try:

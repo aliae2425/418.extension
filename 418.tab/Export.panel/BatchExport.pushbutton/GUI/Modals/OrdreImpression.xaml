@@ -25,6 +25,12 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner">
 
+  <Window.Resources>
+    <!-- Colonne d'exclusion : visible en mode « par jeu » seulement
+         (OrdreImpressionViewModel.AvecExclusion). -->
+    <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+  </Window.Resources>
+
   <Border Background="{DynamicResource WindowBackgroundBrush}"
           BorderBrush="{DynamicResource ControlBorderBrush}"
           BorderThickness="1"
@@ -83,7 +89,7 @@
         <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
                    FontSize="12"
                    VerticalAlignment="Center">
-          <Run Text="{Binding NbFeuilles, Mode=OneWay}"/><Run Text=" feuilles — glissez une ligne pour la déplacer."/>
+          <Run Text="{Binding Compteur, Mode=OneWay}"/><Run Text=" — glissez une ligne pour la déplacer."/>
         </TextBlock>
 
         <StackPanel Orientation="Horizontal"
@@ -137,15 +143,25 @@
             <DataTemplate>
               <Grid Margin="0,2">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="100"/>
                   <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
+                <!-- Décochée = feuille exclue de l'export du jeu. Le clic
+                     sur la case n'ouvre pas de glisser (OrdreImpressionView). -->
+                <CheckBox Grid.Column="0"
+                          IsChecked="{Binding Inclus, Mode=TwoWay}"
+                          ToolTip="Inclure cette feuille à l'export du jeu"
+                          Style="{DynamicResource CheckBoxStyle}"
+                          Margin="0,0,8,0"
+                          Padding="0"
+                          Visibility="{Binding DataContext.AvecExclusion, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <TextBlock Grid.Column="1"
                            Text="{Binding Numero}"
                            FontFamily="Consolas"
                            FontSize="12.5"
                            Foreground="{DynamicResource TextSecondaryBrush}"/>
-                <TextBlock Grid.Column="1"
+                <TextBlock Grid.Column="2"
                            Text="{Binding Nom}"
                            FontSize="12.5"
                            Foreground="{DynamicResource TextPrimaryBrush}"

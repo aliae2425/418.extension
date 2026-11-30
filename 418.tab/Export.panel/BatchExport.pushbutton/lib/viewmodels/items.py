@@ -20,13 +20,33 @@ class SheetItemVM(BaseViewModel):
     jeu »). Dérive de `BaseViewModel` (comme le reste du projet) pour que
     `{Binding Numero}` etc. résolvent via de vraies propriétés CLR — un
     `dict` Python n'expose pas ces propriétés et ne bind pas de façon
-    fiable via `{Binding [Cle]}`."""
+    fiable via `{Binding [Cle]}`.
 
-    def __init__(self, numero, nom, nom_projete):
+    `Inclus` : la feuille part-elle à l'export de son jeu ? Basculé dans la
+    modale « Ordre d'impression », persisté par le VM parent (`jeux_exclues`).
+    `on_change(self)` est posé par la modale pour suivre son compteur."""
+
+    def __init__(self, numero, nom, nom_projete, inclus=True):
         super(SheetItemVM, self).__init__()
         self._numero = numero
         self._nom = nom
         self._nom_projete = nom_projete
+        self._inclus = bool(inclus)
+        self.on_change = None
+
+    @property
+    def Inclus(self):
+        return self._inclus
+
+    @Inclus.setter
+    def Inclus(self, value):
+        value = bool(value)
+        if value == self._inclus:
+            return
+        self._inclus = value
+        self.notify_property(u'Inclus')
+        if callable(self.on_change):
+            self.on_change(self)
 
     @property
     def Numero(self):

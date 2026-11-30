@@ -35,6 +35,17 @@ class OrdreImpressionViewModel(BaseViewModel):
         # décider si l'ordre doit être appliqué : fermer par la croix ou par
         # Annuler laisse donc la liste du parent intacte.
         self.Valide = False
+        # Exclusion de feuilles : seulement si CHAQUE ligne porte `Inclus`
+        # (SheetItemVM, mode « par jeu »). Les ManualSheetVM n'en ont pas, la
+        # colonne reste masquée. Les cases basculent les items REÇUS : leur
+        # état d'ouverture est gardé pour `restaurer()`.
+        self.AvecExclusion = bool(self._feuilles) and all(
+            hasattr(f, 'Inclus') for f in self._feuilles)
+        self._inclus_initial = []
+        if self.AvecExclusion:
+            self._inclus_initial = [(f, f.Inclus) for f in self._feuilles]
+            for f in self._feuilles:
+                f.on_change = self._inclus_change
 
     # ------------------------------------------------------------------
     # Données
@@ -56,6 +67,20 @@ class OrdreImpressionViewModel(BaseViewModel):
     def Numeros(self):
         """L'ordre courant, sous la forme persistée (liste de numéros)."""
         return [getattr(f, 'Numero', u'') or u'' for f in self._feuilles]
+
+    @property
+    def Exclues(self):
+        """Numéros des feuilles décochées, sous la forme persistée."""
+        return [getattr(f, 'Numero', u'') or u'' for f in self._feuilles
+                if not getattr(f, 'Inclus', True)]
+
+    @property
+    def Compteur(self):
+        texte = u'{} feuilles'.format(len(self._feuilles))
+        nb = len(self.Exclues)
+        if nb:
+            texte += u' · {} exclue{}'.format(nb, u's' if nb > 1 else u'')
+        return texte
 
     @property
     def SelectedIndex(self):
@@ -131,6 +156,16 @@ class OrdreImpressionViewModel(BaseViewModel):
 
     def valider(self):
         self.Valide = True
+
+    def restaurer(self):
+        """Fermeture sans valider : les cases reprennent leur état
+        d'ouverture. Contrairement à l'ordre (une copie locale), elles ont
+        basculé les items du parent, que sa carte affiche."""
+        for f, inclus in self._inclus_initial:
+            f.Inclus = inclus
+
+    def _inclus_change(self, _feuille):
+        self.notify_property(u'Compteur')
 
     def _notifier(self):
         """Notifier `Feuilles` régénère les lignes de la ListBox, qui pousse
