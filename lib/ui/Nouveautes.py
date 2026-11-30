@@ -17,9 +17,15 @@ except Exception:
 try:
     from ui.base.BaseWindow import BaseWindow
     from ui.helpers.webview import controle_webview
+    from ui.helpers.DarkMode import is_dark
 except Exception:
     from lib.ui.base.BaseWindow import BaseWindow
     from lib.ui.helpers.webview import controle_webview
+    from lib.ui.helpers.DarkMode import is_dark
+
+# DWMWA_WINDOW_CORNER_PREFERENCE / DWMWCP_ROUND (dwmapi.h, Windows 11).
+_DWM_COINS = 33
+_DWM_ARRONDIS = 2
 
 
 class Nouveautes(BaseWindow):
@@ -36,17 +42,39 @@ class Nouveautes(BaseWindow):
         if self._window is None:
             return
         self._window.Title = u'418 · Nouveautés v{}'.format(self._version)
+        titre = self._window.FindName('TitreTextBlock')
+        if titre is not None:
+            titre.Text = self._window.Title
+        self._arrondit_coins()
         self._monte_navigateur()
         bouton = self._window.FindName('NavigateurButton')
         if bouton is not None:
             bouton.Click += lambda sender, args: os.startfile(self._url)
+
+    def _arrondit_coins(self):
+        # Coins arrondis par Windows lui-même : seule façon de rogner aussi
+        # le HWND de WebView2 (voir Nouveautes.xaml). Échoue sans bruit sous
+        # Windows 10, qui garde des coins droits.
+        try:
+            import ctypes
+            from System.Windows.Interop import WindowInteropHelper
+            hwnd = WindowInteropHelper(self._window).EnsureHandle().ToInt64()
+            valeur = ctypes.c_int(_DWM_ARRONDIS)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                ctypes.c_void_p(hwnd), _DWM_COINS,
+                ctypes.byref(valeur), ctypes.sizeof(valeur))
+        except Exception:
+            pass
 
     def _monte_navigateur(self):
         hote = self._window.FindName('WebHost')
         if hote is None:
             return
         try:
-            navigateur = controle_webview(self._url, self._dossier_donnees)
+            # La page suit le thème de REVIT, pas celui de Windows.
+            theme = 'sombre' if is_dark() else 'clair'
+            navigateur = controle_webview(
+                u'{}?theme={}'.format(self._url, theme), self._dossier_donnees)
             hote.Child = navigateur
             # Libère le processus Edge à la fermeture plutôt qu'au GC.
             self._window.Closed += lambda sender, args: navigateur.Dispose()
