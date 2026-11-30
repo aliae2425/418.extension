@@ -345,6 +345,19 @@ class TestMainViewModelOrdre(unittest.TestCase):
         autre.appliquer_ordre_jeu(u'Détails', [u'A1', u'A2', u'A3'], exclues=[])
         self.assertEqual(autre._exclues_jeux, {})
 
+    def test_jeu_edite_signale_puis_remis_a_zero(self):
+        vm = self._vm([u'A1', u'A2'])
+        vm.refresh_par_jeu()
+        self.assertFalse(vm.Collections[0].Modifie)
+        vm.appliquer_ordre_jeu(u'Détails', [u'A1', u'A2'], exclues=[u'A1'])
+        self.assertTrue(vm.Collections[0].Modifie)
+        vm.appliquer_ordre_jeu(u'Détails', [u'A2', u'A1'])
+        self.assertTrue(vm.Collections[0].Modifie)
+        # Pastille rouge : ordre naturel, rien d'exclu.
+        vm.appliquer_ordre_jeu(u'Détails', [], [])
+        self.assertFalse(vm.Collections[0].Modifie)
+        self.assertEqual([s.Inclus for s in vm.Collections[0].Sheets], [True, True])
+
     def test_exclusions_transmises_a_lexport(self):
         vus = {}
 

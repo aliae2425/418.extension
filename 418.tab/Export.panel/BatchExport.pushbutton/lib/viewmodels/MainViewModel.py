@@ -764,6 +764,7 @@ class MainViewModel(BaseViewModel):
                 carnet_apercu=carnet_apercu,
                 on_change=self._on_collection_change,
                 flag_pdf=flag_pdf,
+                modifie=titre in self._ordre_jeux or titre in self._exclues_jeux,
             ))
 
         # Tri (stable) : collections QUALIFIÉES (FlagExport=True) d'abord,

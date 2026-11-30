@@ -83,7 +83,8 @@ class CollectionItemVM(BaseViewModel):
     """
 
     def __init__(self, titre, cid, flag_export, flag_carnet, flag_dwg, sheets,
-                 carnet_apercu=u'', on_change=None, flag_pdf=True):
+                 carnet_apercu=u'', on_change=None, flag_pdf=True,
+                 modifie=False):
         super(CollectionItemVM, self).__init__()
         self._titre = titre
         self._id = cid
@@ -96,6 +97,13 @@ class CollectionItemVM(BaseViewModel):
         # ou '' si aucun motif carnet n'est configuré. Cf. refresh_par_jeu.
         self._carnet_apercu = carnet_apercu or u''
         self._on_change = on_change
+        # Ordre réorganisé ou feuilles exclues via la modale « éditer » :
+        # la carte change de bordure et montre le bouton de remise à zéro.
+        self._modifie = bool(modifie)
+
+    @property
+    def Modifie(self):
+        return self._modifie
 
     @property
     def Titre(self):

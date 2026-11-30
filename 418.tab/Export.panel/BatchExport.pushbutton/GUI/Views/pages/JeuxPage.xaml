@@ -77,6 +77,10 @@
 
     <ItemsControl.ItemTemplate>
       <DataTemplate>
+        <!-- Grid porteur : la pastille de remise à zéro chevauche le coin
+             haut droit de la carte ; la marge haute/droite lui fait la place
+             sans qu'elle soit rognée par le ScrollViewer. -->
+        <Grid Margin="0,6,6,0">
         <Border Style="{DynamicResource CardStyle}"
                 x:Name="CollectionCard">
           <Expander Style="{DynamicResource CollectionExpanderStyle}"
@@ -249,7 +253,48 @@
           </Expander>
         </Border>
 
+        <!-- Remise à zéro du jeu (ordre + exclusions), visible seulement
+             quand le jeu a été édité. Hors de l'Expander : le clic ne
+             replie pas la carte. -->
+        <Button x:Name="ReinitButton"
+                Visibility="Collapsed"
+                ToolTip="Annuler les modifications de ce jeu (ordre et feuilles exclues)"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Margin="0,-6,-6,0"
+                Width="18" Height="18"
+                Cursor="Hand"
+                Focusable="False">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <Grid>
+                <Ellipse x:Name="Pastille" Fill="{DynamicResource ErrorBrush}"/>
+                <Path Data="M0 0 L1 1 M1 0 L0 1"
+                      Width="7" Height="7"
+                      Stretch="Uniform"
+                      Stroke="{DynamicResource TextOnDangerBrush}"
+                      StrokeThickness="1.6"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"/>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Pastille" Property="Opacity" Value="0.8"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Button.Template>
+        </Button>
+        </Grid>
+
         <DataTemplate.Triggers>
+          <!-- Jeu édité (ordre ou exclusions) : bordure d'accent + pastille. -->
+          <DataTrigger Binding="{Binding Modifie}" Value="True">
+            <Setter TargetName="CollectionCard" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="CollectionCard" Property="BorderThickness" Value="2"/>
+            <Setter TargetName="ReinitButton" Property="Visibility" Value="Visible"/>
+          </DataTrigger>
+
           <!-- Suit les clics : FlagExport notifie Qualified. -->
           <DataTrigger Binding="{Binding Qualified}" Value="False">
             <Setter TargetName="CollectionCard" Property="Opacity" Value="0.5"/>

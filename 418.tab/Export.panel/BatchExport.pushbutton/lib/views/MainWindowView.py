@@ -440,16 +440,17 @@ class MainWindowView(BaseWindow):
     # ------------------------------------------------------------------
 
     def wire_ordre_jeux(self, page):
-        """Câble le bouton « éditer » (crayon) de chaque carte de jeu (JeuxPage.xaml).
+        """Câble les deux boutons de chaque carte de jeu (JeuxPage.xaml) :
+        « éditer » (crayon, `OrdreButton`) et la pastille rouge de remise à
+        zéro (`ReinitButton`).
 
         UN SEUL `AddHandler(Button.ClickEvent)` posé sur la racine de la
         page : par bubbling, il capte le clic de n'importe quel bouton généré
         par le DataTemplate — ces boutons-là n'ont pas de x:Name résoluble.
         Même câblage que les jetons de NamingEditorView.
 
-        C'est le SEUL `Button` de cette page (les 3 badges sont des
-        `ToggleButton`, dont le clic ne passe pas par `Button.ClickEvent`),
-        mais le nom est vérifié quand même : la page peut en gagner un autre.
+        Les 3 badges sont des `ToggleButton`, écartés par le `isinstance`
+        ci-dessous ; les deux `Button` sont aiguillés par leur nom.
         """
         if page is None:
             return
@@ -467,15 +468,19 @@ class MainWindowView(BaseWindow):
             if btn is None or not isinstance(btn, Button):
                 return
             try:
-                if btn.Name and btn.Name != u'OrdreButton':
-                    return
+                nom = btn.Name
                 collection = btn.DataContext
             except Exception:
                 return
             if collection is None:
                 return
             try:
-                self._open_ordre_jeu(collection)
+                if nom == u'ReinitButton':
+                    # Remise à zéro : ordre naturel, aucune feuille exclue.
+                    self._vm.appliquer_ordre_jeu(
+                        getattr(collection, 'Titre', u'') or u'', [], [])
+                elif nom == u'OrdreButton':
+                    self._open_ordre_jeu(collection)
             except Exception:
                 pass
 
