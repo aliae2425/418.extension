@@ -19,6 +19,7 @@ os.environ['PY418_CONFIG_DIR'] = _tf.mkdtemp(prefix='418test_')
 from lib.services.ordre import ordonner, reposer
 from lib.viewmodels.OrdreImpressionViewModel import OrdreImpressionViewModel
 from lib.viewmodels.MainViewModel import MainViewModel
+from lib.viewmodels.items import SheetItemVM
 
 
 class _Feuille(object):
@@ -229,6 +230,37 @@ class TestOrdreImpressionViewModel(unittest.TestCase):
         self.assertIs(vm.Feuilles[0], feuilles[0])
 
 
+class TestExclusionDansLaModale(unittest.TestCase):
+
+    def setUp(self):
+        self.feuilles = [SheetItemVM(n, u'plan', u'') for n in (u'A1', u'A2', u'A3')]
+        self.vm = OrdreImpressionViewModel(self.feuilles)
+
+    def test_colonne_seulement_si_chaque_ligne_porte_inclus(self):
+        self.assertTrue(self.vm.AvecExclusion)
+        self.assertFalse(OrdreImpressionViewModel([_Feuille(u'A1')]).AvecExclusion)
+        self.assertEqual(OrdreImpressionViewModel([_Feuille(u'A1')]).Compteur,
+                         u'1 feuilles')
+
+    def test_decocher_met_a_jour_le_compteur(self):
+        notifies = []
+        self.vm.notify_property = notifies.append
+        self.assertEqual(self.vm.Compteur, u'3 feuilles')
+        self.feuilles[1].Inclus = False
+        self.feuilles[2].Inclus = False
+        self.assertIn(u'Compteur', notifies)
+        self.assertEqual(self.vm.Compteur, u'3 feuilles · 2 exclues')
+        self.assertEqual(self.vm.Exclues, [u'A2', u'A3'])
+
+    def test_restaurer_rend_les_cases_de_louverture(self):
+        self.feuilles[0].Inclus = False
+        vm = OrdreImpressionViewModel(self.feuilles)
+        self.feuilles[0].Inclus = True
+        self.feuilles[1].Inclus = False
+        vm.restaurer()
+        self.assertEqual([f.Inclus for f in self.feuilles], [False, True, True])
+
+
 class TestMainViewModelOrdre(unittest.TestCase):
 
     def _vm(self, numeros, config=None):
@@ -294,6 +326,52 @@ class TestMainViewModelOrdre(unittest.TestCase):
         vm._creer_orchestrateur = lambda: _Orch()
         vm.lancer_export()
         self.assertEqual(vus.get('ordres'), {u'Détails': [u'A2', u'A1']})
+
+    def test_exclusions_persistees_et_reportees_sur_la_carte(self):
+        cfg = _Config()
+        vm = self._vm([u'A1', u'A2', u'A3'], config=cfg)
+        vm.appliquer_ordre_jeu(u'Détails', [u'A1', u'A2', u'A3'],
+                               exclues=[u'A2'])
+        self.assertIn(u'Détails', cfg.get('jeux_exclues'))
+        self.assertEqual([s.Inclus for s in vm.Collections[0].Sheets],
+                         [True, False, True])
+
+        autre = self._vm([u'A1', u'A2', u'A3'], config=cfg)
+        autre.refresh_par_jeu()
+        self.assertEqual([s.Inclus for s in autre.Collections[0].Sheets],
+                         [True, False, True])
+
+        # Plus rien d'exclu : l'entrée disparaît au lieu d'être stockée vide.
+        autre.appliquer_ordre_jeu(u'Détails', [u'A1', u'A2', u'A3'], exclues=[])
+        self.assertEqual(autre._exclues_jeux, {})
+
+    def test_jeu_edite_signale_puis_remis_a_zero(self):
+        vm = self._vm([u'A1', u'A2'])
+        vm.refresh_par_jeu()
+        self.assertFalse(vm.Collections[0].Modifie)
+        vm.appliquer_ordre_jeu(u'Détails', [u'A1', u'A2'], exclues=[u'A1'])
+        self.assertTrue(vm.Collections[0].Modifie)
+        vm.appliquer_ordre_jeu(u'Détails', [u'A2', u'A1'])
+        self.assertTrue(vm.Collections[0].Modifie)
+        # Pastille rouge : ordre naturel, rien d'exclu.
+        vm.appliquer_ordre_jeu(u'Détails', [], [])
+        self.assertFalse(vm.Collections[0].Modifie)
+        self.assertEqual([s.Inclus for s in vm.Collections[0].Sheets], [True, True])
+
+    def test_exclusions_transmises_a_lexport(self):
+        vus = {}
+
+        class _Orch(object):
+            def run(self, doc, flags, **kwargs):
+                vus.update(kwargs)
+                return True
+
+        vm = self._vm([u'A1', u'A2'])
+        vm._doc = object()
+        vm.appliquer_ordre_jeu(u'Détails', [u'A1', u'A2'], exclues=[u'A1'])
+        vm._creer_orchestrateur = lambda: _Orch()
+        vm.lancer_export()
+        self.assertEqual(vus.get('exclusions'), {u'Détails': [u'A1']})
 
     def test_ordre_manuel_ne_perd_pas_les_cases_cochees(self):
         """`appliquer_ordre_manuel` ne doit PAS passer par refresh_manuel(),
