@@ -234,21 +234,16 @@ Moitié « hors Revit » : `vendor/.../main.py` (FastMCP, `uv run`).
 ## Arborescence
 
 ```
-418.tab/
+418.tab/                                      ← panneaux dans l'ordre de bundle.yaml
 ├── 418.panel/Infos.pushbutton/               ← modale « À propos »
-├── Audit.panel/Audit.pushbutton/             ← santé du modèle (BÊTA)
 ├── Export.panel/BatchExport.pushbutton/      ← export PDF/DWG en lot (principal)
-├── Manage.panel/
-│   └── Materiaux.pushbutton/                 ← voir, éditer, remplacer, renommer
+├── Manage.panel/Materiaux.pushbutton/        ← voir, éditer, remplacer, renommer
+├── Duplicate.panel/{duplicate_sheets, views_duplicate}.pushbutton/
+├── Rename.panel/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
+├── Tools.panel/{ImageCrop, SvgImport}.pushbutton/
+├── Align.panel/col{1,2,3}.stack/             ← 8 boutons aligner/centrer/répartir
 ├── OpenArchi.panel/Chat.pushbutton/          ← ouvre le panneau de chat (BÊTA)
-├── Tools.panel/
-│   ├── ImageCrop.pushbutton/
-│   ├── SvgImport.pushbutton/
-│   └── col1.stack/
-│       ├── duplicate_sheets.pushbutton/
-│       ├── views_duplicate.pushbutton/
-│       └── Rename.pulldown/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
-└── Align.panel/col{1,2,3}.stack/             ← 8 boutons aligner/centrer/répartir
+└── Audit.panel/Audit.pushbutton/             ← santé du modèle (BÊTA)
 ```
 
 Chaque bouton est autonome : `script.py` en point d'entrée, `GUI/` pour le
@@ -344,7 +339,7 @@ couche. Un outil appelle
 `SelectionPageVM.depuis_descripteurs(descripteurs, ids, titre, est_identifiant=…)`
 avec des triplets `(id, colonne_gauche, nom)`.
 
-**Outils à rail** : les 4 outils de `Tools.panel` et Matériaux héritent de
+**Outils à rail** : les 4 outils de `Duplicate.panel` / `Rename.panel` et Matériaux héritent de
 `RailWindow` (socle) et ne déclarent que de la donnée — `ONGLETS`, `SUIVANTS`,
 `RUN`, `RADIOS`. Contrat côté VM : `Mode` (chaîne) + `set_mode()` + un attribut
 par onglet. La page Sélection est partagée

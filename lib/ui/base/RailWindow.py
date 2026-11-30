@@ -2,7 +2,7 @@
 from __future__ import unicode_literals
 import os
 
-# Coquille de fenêtre à rail d'onglets, commune aux outils de Tools.panel
+# Coquille de fenêtre à rail d'onglets, commune aux outils de Duplicate.panel / Rename.panel
 # (dupliquer/renommer × feuilles/vues). Les MainWindowView étaient identiques
 # à quelques noms près ; ce qui variait devient de la DONNÉE : la liste des
 # onglets, les enchaînements « Suivant », et le bouton d'action.
