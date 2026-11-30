@@ -12,6 +12,8 @@ Les deux appartiennent au harnais, qui est en bêta. Or `is_beta` ne couvre que
 la construction du ruban : pyRevit exécute ce script quoi qu'il arrive. D'où la
 garde explicite sur `load_beta` ci-dessous — sans elle, « Load Beta Tools »
 décoché laisserait quand même tourner le serveur MCP.
+
+Hors bêta : la fenêtre « Nouveautés », une fois par version.
 """
 from __future__ import unicode_literals
 import os
@@ -19,16 +21,60 @@ import sys
 
 from pyrevit.userconfig import user_config
 
+# pyRevit met déjà 418.extension/lib sur sys.path pour les scripts de bouton ;
+# on le garantit ici, le contexte de démarrage n'offrant pas la même certitude.
+_LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')
+if _LIB not in sys.path:
+    sys.path.append(_LIB)
+
+
+# --- Nouveautés, une fois par version ---------------------------------------
+# Rien ne doit casser le démarrage pour ça : toute erreur est journalisée
+# (un print se perd ici) puis avalée. On attend le premier Idling — Revit a
+# alors fini de démarrer et sa fenêtre principale existe. Un « Reload » rejoue
+# ce bloc sans effet : la version est déjà marquée vue.
+def _nouveautes_au_premier_idling():
+    from pyrevit import HOST_APP
+    from core.journal import journal
+    from core.UserConfig import UserConfig
+    from core import nouveautes
+
+    log = journal('nouveautes')
+    uiapp = HOST_APP.uiapp
+    if uiapp is None:
+        log.warning('pas de UIApplication au démarrage : fenêtre non affichée')
+        return
+
+    def _sur_idling(sender, args):
+        try:
+            uiapp.Idling -= _sur_idling
+            version = nouveautes.lire_version()
+            cfg = UserConfig(nouveautes.NAMESPACE)
+            if not nouveautes.a_afficher(version, cfg):
+                return
+            # Marquée AVANT d'ouvrir : un plantage de la fenêtre ne doit pas
+            # la faire revenir à chaque lancement.
+            nouveautes.marquer_vue(version, cfg)
+            from ui.Nouveautes import Nouveautes
+            Nouveautes(version).ouvrir()
+        except Exception:
+            log.exception('fenêtre Nouveautés')
+
+    uiapp.Idling += _sur_idling
+
+
+try:
+    _nouveautes_au_premier_idling()
+except Exception:
+    try:
+        from core.journal import journal
+        journal('nouveautes').exception('abonnement Idling')
+    except Exception:
+        pass
+
 # Clé absente tant que « Load Beta Tools » n'a jamais été coché : l'accès par
 # attribut lève alors et fait échouer tout le démarrage de l'extension.
 if user_config.core.get_option('load_beta', default_value=False):
-    # pyRevit met déjà 418.extension/lib sur sys.path pour les scripts de
-    # bouton ; on le garantit ici, le contexte de démarrage n'offrant pas la
-    # même certitude.
-    _LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib')
-    if _LIB not in sys.path:
-        sys.path.append(_LIB)
-
     from pyrevit import forms
 
     from ui.OpenArchiPanel import OpenArchiPanel

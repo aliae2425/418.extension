@@ -7,42 +7,14 @@ try:
 except Exception:
     from lib.ui.base.BaseWindow import BaseWindow
 
+try:
+    from ui.helpers.webview import controle_webview
+except Exception:
+    from lib.ui.helpers.webview import controle_webview
+
 _XAML = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     'GUI', 'Views', 'MainWindow.xaml')
-
-
-def _controle_webview(url, dossier_donnees):
-    """Un contrôle WebView2 prêt à naviguer, ou une exception explicite.
-
-    Les assemblies `Microsoft.Web.WebView2.*` sont livrées AVEC Revit 2026 et
-    déjà chargées dans le process (Revit s'en sert pour son écran d'accueil),
-    et le runtime Edge WebView2 est présent sur toute machine Windows 11 à
-    jour. Rien à embarquer dans le dépôt, rien à installer.
-    """
-    import clr
-    try:
-        clr.AddReference('Microsoft.Web.WebView2.Wpf')
-    except Exception:
-        # Résolution par nom refusée : on va chercher la DLL dans le dossier
-        # d'installation de Revit, sans coder en dur le numéro de version.
-        from System import AppDomain
-        clr.AddReferenceToFileAndPath(os.path.join(
-            AppDomain.CurrentDomain.BaseDirectory,
-            'Microsoft.Web.WebView2.Wpf.dll'))
-    from Microsoft.Web.WebView2.Wpf import (WebView2,
-                                            CoreWebView2CreationProperties)
-    from System import Uri
-
-    proprietes = CoreWebView2CreationProperties()
-    # Sans dossier explicite, WebView2 écrit à côté de Revit.exe — dossier
-    # non inscriptible pour un utilisateur standard, et l'initialisation
-    # échoue alors sans message.
-    proprietes.UserDataFolder = dossier_donnees
-    vue = WebView2()
-    vue.CreationProperties = proprietes
-    vue.Source = Uri(url)
-    return vue
 
 
 class MainWindowView(BaseWindow):
@@ -76,8 +48,8 @@ class MainWindowView(BaseWindow):
         if hote is None:
             return
         try:
-            self._navigateur = _controle_webview(self._vm.UrlToolbox,
-                                                 self._dossier_donnees)
+            self._navigateur = controle_webview(self._vm.UrlToolbox,
+                                                self._dossier_donnees)
             hote.Child = self._navigateur
         except Exception as erreur:
             message = self._window.FindName('WebHostMessage')

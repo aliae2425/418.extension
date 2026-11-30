@@ -29,6 +29,14 @@ except Exception:
     RelayCommand = None
 
 try:
+    from ui.Nouveautes import Nouveautes
+except Exception:
+    try:
+        from lib.ui.Nouveautes import Nouveautes
+    except Exception:
+        Nouveautes = None
+
+try:
     from System.Diagnostics import Process
 except Exception:
     Process = None
@@ -64,6 +72,8 @@ class AboutViewModel(BaseViewModel):
         self._url_depot = u'https://github.com/aliae2425/418.extension'
         self.ouvrir_depot_cmd = (
             RelayCommand(self._ouvrir_depot) if RelayCommand else None)
+        self.ouvrir_nouveautes_cmd = (
+            RelayCommand(self._ouvrir_nouveautes) if RelayCommand else None)
 
     def _ouvrir_depot(self, _param):
         """Ouvre le dépôt dans le navigateur par défaut."""
@@ -73,6 +83,12 @@ class AboutViewModel(BaseViewModel):
             Process.Start(self._url_depot)
         except Exception:
             pass
+
+    def _ouvrir_nouveautes(self, _param):
+        """Rouvre « Nouveautés », qu'elle ait déjà été vue ou non."""
+        if Nouveautes is None:
+            return
+        Nouveautes(__version__).show()
 
     @property
     def Nom(self):
