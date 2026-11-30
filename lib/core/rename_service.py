@@ -84,3 +84,19 @@ class RenameService(object):
         prefixe = self._expander.expand(self.prefixe, index=index, context=context, rang=rang)
         suffixe = self._expander.expand(self.suffixe, index=index, context=context, rang=rang)
         return prefixe + result + suffixe
+
+
+def affecter(element, attribut, valeur, essais=5):
+    """Pose `valeur` sur `element.<attribut>` (Name, SheetNumber…).
+
+    Revit refuse un nom ou un numéro déjà pris : on réessaie en suffixant
+    « * », jusqu'à `essais` fois, puis on abandonne en silence. Règle de
+    collision commune à tous les outils de renommage.
+    """
+    candidat = valeur
+    for _ in range(essais):
+        try:
+            setattr(element, attribut, candidat)
+            return
+        except Exception:
+            candidat += u'*'

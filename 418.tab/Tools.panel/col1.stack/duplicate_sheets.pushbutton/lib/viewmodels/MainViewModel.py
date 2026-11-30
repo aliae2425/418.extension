@@ -12,9 +12,9 @@ except Exception:
     from lib.ui.base.SelectionPageVM import SelectionPageVM
 
 try:
-    from lib.viewmodels.OptionsPageVM import OptionsPageVM
+    from ui.base.DuplicationFeuillesVM import DuplicationFeuillesVM
 except Exception:
-    from viewmodels.OptionsPageVM import OptionsPageVM
+    from lib.ui.base.DuplicationFeuillesVM import DuplicationFeuillesVM
 
 
 class MainViewModel(BaseViewModel):
@@ -78,7 +78,7 @@ class MainViewModel(BaseViewModel):
             descripteurs, ids_courants,
             titre=u'Feuilles à dupliquer', est_identifiant=True,
             on_selection_changed=self._on_selection_changed)
-        self.OptionsVM = OptionsPageVM()
+        self.OptionsVM = DuplicationFeuillesVM()
         items_initiaux = [self._id_to_item[i] for i in ids_courants if i in self._id_to_item]
         self.OptionsVM.set_source_items(items_initiaux)
         self.notify_property('SelectionVM')

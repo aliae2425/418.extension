@@ -249,10 +249,8 @@ Moitié « hors Revit » : `vendor/.../main.py` (FastMCP, `uv run`).
 │   ├── ImageCrop.pushbutton/
 │   ├── SvgImport.pushbutton/
 │   ├── RampeParking.pushbutton/              ← contraintes NF P91-100 (BÊTA)
-│   └── col1.stack/
-│       ├── duplicate_sheets.pushbutton/
-│       ├── views_duplicate.pushbutton/
-│       └── Rename.pulldown/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
+│   ├── col1.stack/{DuplicateCollection, duplicate_sheets, views_duplicate}.pushbutton/   ← dupliquer jeu · feuilles · vues
+│   └── col2.stack/{RenameCollection, FindReplace_Sheets, FindReplace - Views}.pushbutton/ ← renommer jeu · feuilles · vues
 └── Align.panel/col{1,2,3}.stack/             ← 8 boutons aligner/centrer/répartir
 ```
 
@@ -272,19 +270,22 @@ n'importe quel bouton.
 lib/
 ├── core/   AppPaths, UserConfig, sanitize, transaction, selection, align,
 │           bulk_edit, list_selection, text_filter, token_expander,
+│           duplication_feuilles (service partagé feuilles / jeux),
 │           rename_service, et pour le harnais : chat_syntaxe, chat_cli,
 │           chat_openai, chat_oauth, prompt, journal, api418, routes418,
 │           revit_outils, markdown_simple, attente
 └── ui/
     ├── base/     BaseViewModel, BaseWindow, RailWindow,
-    │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM
+    │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM,
+│             DuplicationFeuillesVM
     ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime,
     │             FlowMarkdown
     ├── OpenArchiPanel · OpenArchiChatVM · OpenArchiConfig
     └── GUI/
         ├── resources/  Colors/Styles + variantes Dark (SEULE copie des thèmes)
         │                et Icons.xaml (SEULE copie du jeu d'icônes)
-        └── pages/      SelectionPage.xaml, OpenArchiPanel.xaml
+        └── pages/      SelectionPage.xaml, OpenArchiPanel.xaml,
+                        DuplicationParamsPage.xaml, DuplicationNommagePage.xaml
 ```
 
 **La logique partagée va ici, pas dans un bouton.** Tout ce qui est dupliqué

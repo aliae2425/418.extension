@@ -141,10 +141,8 @@ elle doit rester sur le fil d'interface.
 ├── OpenArchi.panel/Chat.pushbutton/          ← ouvre le panneau de chat
 ├── Tools.panel/
 │   ├── ImageCrop.pushbutton/
-│   └── col1.stack/
-│       ├── duplicate_sheets.pushbutton/
-│       ├── views_duplicate.pushbutton/
-│       └── Rename.pulldown/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
+│   ├── col1.stack/{DuplicateCollection, duplicate_sheets, views_duplicate}.pushbutton/
+│   └── col2.stack/{RenameCollection, FindReplace_Sheets, FindReplace - Views}.pushbutton/
 └── 418.panel/Infos.pushbutton/               ← modale « À propos »
 ```
 

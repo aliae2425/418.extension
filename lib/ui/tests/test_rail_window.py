@@ -19,13 +19,17 @@ from ui.base.RailWindow import RailWindow
 # doivent tous retomber sur celle du socle.
 BOUTONS = [
     os.path.join('418.tab', 'Tools.panel', 'col1.stack',
+                 'DuplicateCollection.pushbutton'),
+    os.path.join('418.tab', 'Tools.panel', 'col1.stack',
                  'duplicate_sheets.pushbutton'),
     os.path.join('418.tab', 'Tools.panel', 'col1.stack',
                  'views_duplicate.pushbutton'),
-    os.path.join('418.tab', 'Tools.panel', 'col1.stack', 'Rename.pulldown',
+    os.path.join('418.tab', 'Tools.panel', 'col2.stack',
                  'FindReplace_Sheets.pushbutton'),
-    os.path.join('418.tab', 'Tools.panel', 'col1.stack', 'Rename.pulldown',
+    os.path.join('418.tab', 'Tools.panel', 'col2.stack',
                  'FindReplace - Views.pushbutton'),
+    os.path.join('418.tab', 'Tools.panel', 'col2.stack',
+                 'RenameCollection.pushbutton'),
     os.path.join('418.tab', 'Manage.panel', 'Materiaux.pushbutton'),
 ]
 
