@@ -288,9 +288,9 @@
         </Grid>
 
         <DataTemplate.Triggers>
-          <!-- Jeu édité (ordre ou exclusions) : bordure d'accent + pastille. -->
+          <!-- Jeu édité (ordre ou exclusions) : bordure jaune + pastille. -->
           <DataTrigger Binding="{Binding Modifie}" Value="True">
-            <Setter TargetName="CollectionCard" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter TargetName="CollectionCard" Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
             <Setter TargetName="CollectionCard" Property="BorderThickness" Value="2"/>
             <Setter TargetName="ReinitButton" Property="Visibility" Value="Visible"/>
           </DataTrigger>
