@@ -2,11 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!--
-    Page Nommage - DataContext = OptionsPageVM.
+    Page Nommage - DataContext = DuplicationFeuillesVM (lib/ui/base).
     XamlReader.Load, pas de x:Class. Tout brush/style en DynamicResource.
 
-    Grille nommage : lignes = type (Vue / N&#176; feuille / Nom feuille),
-    colonnes = champs (Pr&#233;fixe | Rechercher | Remplacer | Suffixe).
+    Grille nommage : lignes = type (Vue / N&#176; feuille / Nom feuille /
+    Jeu), colonnes = champs (Pr&#233;fixe | Rechercher | Remplacer | Suffixe).
+    La ligne Jeu n'est visible que si AvecJeu (Dupliquer jeu).
   -->
 
   <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -20,15 +21,16 @@
           <TextBlock Text="Nommage"
                      Style="{DynamicResource SubHeaderTextBlockStyle}"
                      Margin="0,0,0,8"/>
-          <Grid>
+          <Grid Grid.IsSharedSizeScope="True">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="Etiquette"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
               <RowDefinition Height="Auto"/>
               <RowDefinition Height="Auto"/>
               <RowDefinition Height="Auto"/>
@@ -161,6 +163,58 @@
             <TextBox Grid.Row="3" Grid.Column="4"
                      Text="{Binding NameSuffix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      Margin="4,0,0,0" VerticalAlignment="Top"/>
+
+            <!-- Ligne Jeu : une grille repliable d'un bloc, align&#233;e sur
+                 la premi&#232;re colonne par SharedSizeGroup -->
+            <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="5" Margin="0,4,0,0">
+              <Grid.Style>
+                <Style TargetType="Grid">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding AvecJeu}" Value="True">
+                      <Setter Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Grid.Style>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Etiquette"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0"
+                         Text="Jeu"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         FontWeight="SemiBold" FontSize="12"
+                         VerticalAlignment="Top" Margin="0,5,10,0"/>
+              <TextBox Grid.Column="1"
+                       Text="{Binding JeuPrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       Margin="4,0,4,0" VerticalAlignment="Top"/>
+              <StackPanel Grid.Column="2" Orientation="Vertical" Margin="4,0,4,0">
+                <TextBox Text="{Binding JeuFind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="{Binding RegexError}"
+                           Foreground="#E05252" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Visibility" Value="Collapsed"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasRegexError}" Value="True">
+                          <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+              </StackPanel>
+              <TextBox Grid.Column="3"
+                       Text="{Binding JeuReplace, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       Margin="4,0,4,0" VerticalAlignment="Top"/>
+              <TextBox Grid.Column="4"
+                       Text="{Binding JeuSuffix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                       Margin="4,0,0,0" VerticalAlignment="Top"/>
+            </Grid>
           </Grid>
         </StackPanel>
       </Border>
@@ -252,7 +306,7 @@
 
       <!-- Action -->
       <Button x:Name="RunButton"
-              Content="Dupliquer les feuilles s&#233;lectionn&#233;es"
+              Content="{Binding LibelleAction}"
               Style="{DynamicResource PrimaryActionButtonStyle}"
               HorizontalAlignment="Right"
               Margin="0,4,0,0"/>

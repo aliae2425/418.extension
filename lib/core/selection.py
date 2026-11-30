@@ -12,6 +12,11 @@ except Exception:
     Material = None
     FilteredElementCollector = None
 
+try:
+    from Autodesk.Revit.DB import SheetCollection
+except Exception:
+    SheetCollection = None
+
 
 def cle_naturelle(texte):
     """Clé de tri « naturelle » : les blocs de chiffres comparés en NOMBRE.
@@ -90,3 +95,24 @@ def all_sheets(doc):
                   .WhereElementIsNotElementType()
                   .ToElements())
     return sorted(sheets, key=lambda s: cle_naturelle(s.SheetNumber))
+
+
+def get_selected_collections(uidoc):
+    """Jeux de feuilles (`SheetCollection`) sélectionnés — typiquement dans
+    l'arborescence du projet. Liste possiblement vide."""
+    if SheetCollection is None:
+        return []
+    return [e for e in _selected_elements(uidoc) if isinstance(e, SheetCollection)]
+
+
+def all_sheet_collections(doc):
+    """Tous les jeux de feuilles du document, triés par nom en ordre naturel."""
+    if FilteredElementCollector is None or SheetCollection is None:
+        return []
+    jeux = FilteredElementCollector(doc).OfClass(SheetCollection).ToElements()
+    return sorted(jeux, key=lambda j: cle_naturelle(j.Name))
+
+
+def sheets_of_collection(doc, collection_id):
+    """Feuilles rangées dans le jeu `collection_id`, triées par numéro."""
+    return [s for s in all_sheets(doc) if s.SheetCollectionId == collection_id]

@@ -13,9 +13,9 @@ except Exception:
         return x or u'SansNom'
 
 try:
-    from core.rename_service import RenameService
+    from core.rename_service import RenameService, affecter
 except Exception:
-    from lib.core.rename_service import RenameService
+    from lib.core.rename_service import RenameService, affecter
 
 
 class RenameViewsService(object):
@@ -35,17 +35,7 @@ class RenameViewsService(object):
         with revit_transaction(self._doc, u'Renommer les vues'):
             for index, view in enumerate(views, start=1):
                 new_name = sanitize_revit_name(svc.apply(view.Name, index=index))
-                if new_name == view.Name:
-                    count += 1
-                    continue
-                fail = 0
-                candidate = new_name
-                while fail < 5:
-                    try:
-                        view.Name = candidate
-                        break
-                    except Exception:
-                        candidate += u'*'
-                        fail += 1
+                if new_name != view.Name:
+                    affecter(view, 'Name', new_name)
                 count += 1
         return count

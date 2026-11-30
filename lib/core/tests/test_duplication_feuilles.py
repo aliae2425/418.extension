@@ -6,16 +6,12 @@ import sys
 import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_SHARED_LIB = os.path.abspath(os.path.join(_HERE, '..', '..', '..', '..', '..', 'lib'))
+_SHARED_LIB = os.path.abspath(os.path.join(_HERE, '..', '..'))
 if _SHARED_LIB not in sys.path:
     sys.path.insert(0, _SHARED_LIB)
-_BUTTON = os.path.abspath(os.path.join(_HERE, '..'))
-if _BUTTON not in sys.path:
-    sys.path.insert(0, _BUTTON)
 
-from lib.services import DuplicationSheetsService as _mod
-from lib.services.DuplicationSheetsService import DuplicationSheetsService
-from lib.services.DuplicationOptions import DuplicationOptions
+from core import duplication_feuilles as _mod
+from core.duplication_feuilles import DuplicationSheetsService, DuplicationOptions
 
 
 @contextlib.contextmanager
@@ -124,6 +120,24 @@ class StrictSheet(object):
         if value == self._number:
             raise ValueError(u'doublon interdit (strict): %s' % value)
         self._number = value
+
+
+class TestDuplicationOptions(unittest.TestCase):
+    def test_defauts(self):
+        o = DuplicationOptions()
+        self.assertTrue(o.include_views)
+        self.assertFalse(o.include_dimensions)
+        self.assertTrue(o.use_existing_legends)
+        self.assertEqual(o.view_duplicate_option, u'duplicate')
+        self.assertEqual(o.view_prefix, u'')
+
+    def test_surcharge_par_mots_cles(self):
+        o = DuplicationOptions(view_prefix=u'DUP_', include_dimensions=True,
+                               view_duplicate_option=u'as_dependent')
+        self.assertEqual(o.view_prefix, u'DUP_')
+        self.assertTrue(o.include_dimensions)
+        self.assertEqual(o.view_duplicate_option, u'as_dependent')
+
 
 
 class TestUpdateSheetNumber(unittest.TestCase):

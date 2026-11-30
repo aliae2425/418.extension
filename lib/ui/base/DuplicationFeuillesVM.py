@@ -7,9 +7,9 @@ except Exception:
     from lib.ui.base.BaseViewModel import BaseViewModel
 
 try:
-    from lib.services.DuplicationOptions import DuplicationOptions
+    from core.duplication_feuilles import DuplicationOptions
 except Exception:
-    from services.DuplicationOptions import DuplicationOptions
+    from lib.core.duplication_feuilles import DuplicationOptions
 
 try:
     from core.rename_service import RenameService
@@ -22,8 +22,14 @@ except Exception:
     from lib.ui.base.SheetPreviewGroupVM import SheetPreviewGroupVM
 
 
-class OptionsPageVM(BaseViewModel):
-    """VM de la page Options : nommage + inclusions + option de duplication.
+class DuplicationFeuillesVM(BaseViewModel):
+    """VM des pages Paramètres et Nommage de la duplication de feuilles
+    (lib/ui/GUI/pages/ParamsPage.xaml, OptionsPage.xaml) : nommage +
+    inclusions + option de duplication.
+
+    La ligne de nommage « Jeu » n'est affichée que si `AvecJeu` est vrai :
+    « Dupliquer jeu » sous-classe ce VM, le pose à vrai et surcharge
+    `_lignes_apercu`.
 
     Chaque propriété PascalCase est bindable en WPF (TwoWay) et correspond
     1:1 à un champ snake_case de `DuplicationOptions`. Les propriétés sont
@@ -37,7 +43,7 @@ class OptionsPageVM(BaseViewModel):
     """
 
     def __init__(self):
-        super(OptionsPageVM, self).__init__()
+        super(DuplicationFeuillesVM, self).__init__()
         defaults = DuplicationOptions()
         self._ViewFind = defaults.view_find
         self._ViewReplace = defaults.view_replace
@@ -51,6 +57,10 @@ class OptionsPageVM(BaseViewModel):
         self._NameReplace = defaults.name_replace
         self._NamePrefix = defaults.name_prefix
         self._NameSuffix = defaults.name_suffix
+        self._JeuFind = defaults.collection_find
+        self._JeuReplace = defaults.collection_replace
+        self._JeuPrefix = defaults.collection_prefix
+        self._JeuSuffix = defaults.collection_suffix
         self._IncludeViews = defaults.include_views
         self._IncludeLegends = defaults.include_legends
         self._IncludeSchedules = defaults.include_schedules
@@ -66,7 +76,7 @@ class OptionsPageVM(BaseViewModel):
         self._UseExistingSchedules = defaults.use_existing_schedules
         self._ViewDuplicateOption = defaults.view_duplicate_option
         self._Count = u'1'
-        self._source_items = []   # list of (numero, nom)
+        self._source_items = []   # cf. set_source_items
         self._PreviewGroups = []
         self._RegexError = u''
 
@@ -202,6 +212,60 @@ class OptionsPageVM(BaseViewModel):
         if value != self._NameSuffix:
             self._NameSuffix = value
             self.notify_property('NameSuffix')
+            self._recompute_preview()
+
+    # -- Nommage jeu (Dupliquer jeu seulement) ----------------------------
+
+    @property
+    def AvecJeu(self):
+        return False
+
+    @property
+    def LibelleAction(self):
+        return u'Dupliquer les feuilles sélectionnées'
+
+    @property
+    def JeuFind(self):
+        return self._JeuFind
+
+    @JeuFind.setter
+    def JeuFind(self, value):
+        if value != self._JeuFind:
+            self._JeuFind = value
+            self.notify_property('JeuFind')
+            self._recompute_preview()
+
+    @property
+    def JeuReplace(self):
+        return self._JeuReplace
+
+    @JeuReplace.setter
+    def JeuReplace(self, value):
+        if value != self._JeuReplace:
+            self._JeuReplace = value
+            self.notify_property('JeuReplace')
+            self._recompute_preview()
+
+    @property
+    def JeuPrefix(self):
+        return self._JeuPrefix
+
+    @JeuPrefix.setter
+    def JeuPrefix(self, value):
+        if value != self._JeuPrefix:
+            self._JeuPrefix = value
+            self.notify_property('JeuPrefix')
+            self._recompute_preview()
+
+    @property
+    def JeuSuffix(self):
+        return self._JeuSuffix
+
+    @JeuSuffix.setter
+    def JeuSuffix(self, value):
+        if value != self._JeuSuffix:
+            self._JeuSuffix = value
+            self.notify_property('JeuSuffix')
             self._recompute_preview()
 
     # -- Inclusions ---------------------------------------------------------
@@ -395,24 +459,23 @@ class OptionsPageVM(BaseViewModel):
         return bool(self._RegexError)
 
     def set_source_items(self, items):
-        """items : liste de tuples (numero, nom)."""
+        """items : liste de tuples (numero, nom) — forme lue par
+        `_lignes_apercu`, qu'une sous-classe peut redéfinir."""
         self._source_items = list(items or [])
         self._recompute_preview()
 
-    def _build_svc_number(self):
-        return RenameService(
+    def _recompute_preview(self):
+        svc_n = RenameService(
             prefixe=self._NumberPrefix, rechercher=self._NumberFind,
             remplacer=self._NumberReplace, suffixe=self._NumberSuffix, use_regex=True)
-
-    def _build_svc_name(self):
-        return RenameService(
+        svc_nm = RenameService(
             prefixe=self._NamePrefix, rechercher=self._NameFind,
             remplacer=self._NameReplace, suffixe=self._NameSuffix, use_regex=True)
-
-    def _recompute_preview(self):
-        svc_n = self._build_svc_number()
-        svc_nm = self._build_svc_name()
-        errors = [e for e in (svc_n.regex_error, svc_nm.regex_error) if e]
+        svc_j = RenameService(
+            prefixe=self._JeuPrefix, rechercher=self._JeuFind,
+            remplacer=self._JeuReplace, suffixe=self._JeuSuffix, use_regex=True)
+        errors = [e for e in (svc_n.regex_error, svc_nm.regex_error,
+                              svc_j.regex_error) if e]
         new_error = u' | '.join(errors)
         if new_error != self._RegexError:
             self._RegexError = new_error
@@ -422,8 +485,14 @@ class OptionsPageVM(BaseViewModel):
             count = max(1, int(self._Count))
         except (ValueError, TypeError):
             count = 1
+        self._PreviewGroups = self._lignes_apercu(svc_n, svc_nm, svc_j, count)
+        self.notify_property('PreviewGroups')
+        self.notify_property('HasPreview')
+
+    def _lignes_apercu(self, svc_n, svc_nm, svc_j, count):
+        """Lignes d'aperçu : `count` copies de chaque feuille source."""
         # {i} : même rang global que duplicate(), feuille par feuille
-        self._PreviewGroups = [
+        return [
             SheetPreviewGroupVM(num, nom,
                                 svc_n.apply(num, index=i + 1,
                                             rang=s * count + i + 1),
@@ -432,8 +501,6 @@ class OptionsPageVM(BaseViewModel):
             for s, (num, nom) in enumerate(self._source_items)
             for i in range(count)
         ]
-        self.notify_property('PreviewGroups')
-        self.notify_property('HasPreview')
 
     # -- Production de l'objet de données ------------------------------------
 
@@ -452,6 +519,10 @@ class OptionsPageVM(BaseViewModel):
             name_replace=self._NameReplace,
             name_prefix=self._NamePrefix,
             name_suffix=self._NameSuffix,
+            collection_find=self._JeuFind,
+            collection_replace=self._JeuReplace,
+            collection_prefix=self._JeuPrefix,
+            collection_suffix=self._JeuSuffix,
             include_views=self._IncludeViews,
             include_legends=self._IncludeLegends,
             include_schedules=self._IncludeSchedules,

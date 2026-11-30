@@ -18,9 +18,9 @@ class MainWindowView(RailWindow):
     ONGLETS = (
         Onglet(u'selection', 'SelectionPage.xaml', 'SelectionVM',
                icone=u'IconSelection', tooltip=u'Sélection'),
-        Onglet(u'params', 'ParamsPage.xaml', 'OptionsVM',
+        Onglet(u'params', 'DuplicationParamsPage.xaml', 'OptionsVM',
                icone=u'IconParametres', tooltip=u'Paramètres'),
-        Onglet(u'options', 'OptionsPage.xaml', 'OptionsVM',
+        Onglet(u'options', 'DuplicationNommagePage.xaml', 'OptionsVM',
                icone=u'IconRenommer', tooltip=u'Nommage'),
     )
     SUIVANTS = (
@@ -28,7 +28,7 @@ class MainWindowView(RailWindow):
         (u'params', 'NextToNommageButton', u'options'),
     )
     RUN = (u'options', 'RunButton')
-    # Les radios d'option de duplication de vue vivent dans ParamsPage.
+    # Les radios d'option de duplication de vue vivent dans DuplicationParamsPage.
     RADIOS = (u'params',
               ('RadioDuplicate', 'RadioDetailing', 'RadioDependent'),
               'OptionsVM', 'ViewDuplicateOption')

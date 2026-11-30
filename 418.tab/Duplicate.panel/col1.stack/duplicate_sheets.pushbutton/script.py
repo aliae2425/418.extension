@@ -16,7 +16,7 @@ except Exception:
 
 from lib.viewmodels.MainViewModel import MainViewModel
 from lib.views.MainWindowView import MainWindowView
-from lib.services.DuplicationSheetsService import DuplicationSheetsService
+from core.duplication_feuilles import DuplicationSheetsService
 from core.selection import get_selected_sheets, all_sheets
 
 if __name__ == '__main__':

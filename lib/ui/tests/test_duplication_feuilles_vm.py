@@ -5,26 +5,23 @@ import sys
 import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_SHARED_LIB = os.path.abspath(os.path.join(_HERE, '..', '..', '..', '..', '..', 'lib'))
+_SHARED_LIB = os.path.abspath(os.path.join(_HERE, '..', '..'))
 if _SHARED_LIB not in sys.path:
     sys.path.insert(0, _SHARED_LIB)
-_BUTTON = os.path.abspath(os.path.join(_HERE, '..'))
-if _BUTTON not in sys.path:
-    sys.path.insert(0, _BUTTON)
 
-from lib.viewmodels.OptionsPageVM import OptionsPageVM
+from ui.base.DuplicationFeuillesVM import DuplicationFeuillesVM
 
 
-class TestOptionsPageVM(unittest.TestCase):
+class TestDuplicationFeuillesVM(unittest.TestCase):
     def test_defauts_mappent_vers_options(self):
-        o = OptionsPageVM().build_options()
+        o = DuplicationFeuillesVM().build_options()
         self.assertEqual(o.view_prefix, u'')
         self.assertTrue(o.include_views)
         self.assertFalse(o.include_dimensions)
         self.assertEqual(o.view_duplicate_option, u'duplicate')
 
     def test_modifs_se_refletent_dans_options(self):
-        vm = OptionsPageVM()
+        vm = DuplicationFeuillesVM()
         vm.ViewPrefix = u'DUP_'
         vm.NumberSuffix = u'-b'
         vm.IncludeDimensions = True
@@ -38,7 +35,7 @@ class TestOptionsPageVM(unittest.TestCase):
         self.assertEqual(o.view_duplicate_option, u'as_dependent')
 
     def test_count_multiplie_les_lignes_d_apercu(self):
-        vm = OptionsPageVM()
+        vm = DuplicationFeuillesVM()
         vm.set_source_items([(u'A101', u'Plan RDC'), (u'A102', u'Plan R+1')])
         self.assertEqual(len(vm.PreviewGroups), 2)
         vm.Count = u'3'
@@ -46,13 +43,13 @@ class TestOptionsPageVM(unittest.TestCase):
         self.assertEqual(vm.build_options().count, 3)
 
     def test_count_invalide_retombe_sur_une_ligne_par_feuille(self):
-        vm = OptionsPageVM()
+        vm = DuplicationFeuillesVM()
         vm.set_source_items([(u'A101', u'Plan RDC')])
         vm.Count = u''
         self.assertEqual(len(vm.PreviewGroups), 1)
 
     def test_token_n_numerote_les_copies_dans_l_apercu(self):
-        vm = OptionsPageVM()
+        vm = DuplicationFeuillesVM()
         vm.NumberSuffix = u'_{n}'
         vm.Count = u'2'
         vm.set_source_items([(u'A101', u'Plan RDC')])
@@ -60,7 +57,7 @@ class TestOptionsPageVM(unittest.TestCase):
                          [u'A101_1', u'A101_2'])
 
     def test_token_i_suit_le_rang_global_dans_l_apercu(self):
-        vm = OptionsPageVM()
+        vm = DuplicationFeuillesVM()
         vm.NumberSuffix = u'_{n}-{i}'
         vm.Count = u'2'
         vm.set_source_items([(u'A101', u'Plan RDC'), (u'A102', u'Plan R+1')])

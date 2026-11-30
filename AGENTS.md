@@ -135,17 +135,16 @@ elle doit rester sur le fil d'interface.
 ## Arborescence
 
 ```
-418.tab/
+418.tab/                                      ← panneaux dans l'ordre de bundle.yaml
+├── 418.panel/Infos.pushbutton/               ← modale « À propos »
 ├── Export.panel/BatchExport.pushbutton/      ← export PDF/DWG en lot (principal)
-├── Audit.panel/Audit.pushbutton/             ← audit de santé du modèle + tableau de bord
+├── Manage.panel/Materiaux.pushbutton/        ← matériaux
+├── Duplicate.panel/col1.stack/{DuplicateCollection, duplicate_sheets, views_duplicate}.pushbutton/
+├── Rename.panel/col1.stack/{RenameCollection, FindReplace_Sheets, FindReplace - Views}.pushbutton/
+├── Tools.panel/{ImageCrop, SvgImport}.pushbutton/
+├── Align.panel/col{1,2,3}.stack/
 ├── OpenArchi.panel/Chat.pushbutton/          ← ouvre le panneau de chat
-├── Tools.panel/
-│   ├── ImageCrop.pushbutton/
-│   └── col1.stack/
-│       ├── duplicate_sheets.pushbutton/
-│       ├── views_duplicate.pushbutton/
-│       └── Rename.pulldown/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
-└── 418.panel/Infos.pushbutton/               ← modale « À propos »
+└── Audit.panel/Audit.pushbutton/             ← audit de santé du modèle + tableau de bord
 ```
 
 Chaque bouton est autonome : `script.py` en point d'entrée, `GUI/` pour le

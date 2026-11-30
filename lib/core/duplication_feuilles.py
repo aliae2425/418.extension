@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 from __future__ import unicode_literals
 
+# Duplication de feuilles, partagée par « Dupliquer feuilles » et « Dupliquer
+# jeu » : le second ne fait que ranger les copies dans un nouveau jeu.
+
 try:
     from Autodesk.Revit.DB import (FilteredElementCollector, BuiltInCategory,
                                     ElementId, ViewSheet, ViewType,
@@ -27,13 +30,19 @@ except Exception:
 try:
     from core.transaction import revit_transaction
 except Exception:
-    revit_transaction = None
+    try:
+        from lib.core.transaction import revit_transaction
+    except Exception:
+        revit_transaction = None
 
 try:
     from core.sanitize import sanitize_revit_name
 except Exception:
-    def sanitize_revit_name(x):
-        return x or u'SansNom'
+    try:
+        from lib.core.sanitize import sanitize_revit_name
+    except Exception:
+        def sanitize_revit_name(x):
+            return x or u'SansNom'
 
 try:
     from core.rename_service import RenameService
@@ -42,6 +51,60 @@ except Exception:
         from lib.core.rename_service import RenameService
     except Exception:
         RenameService = None
+
+
+class DuplicationOptions(object):
+    """Options de duplication de feuilles. Contrat entre DuplicationFeuillesVM
+    et DuplicationSheetsService. Tous les champs ont une valeur par défaut ;
+    les champs `collection_*` ne servent qu'à « Dupliquer jeu »."""
+
+    def __init__(self,
+                 view_find=u'', view_replace=u'', view_prefix=u'', view_suffix=u'',
+                 number_find=u'', number_replace=u'', number_prefix=u'', number_suffix=u'',
+                 name_find=u'', name_replace=u'', name_prefix=u'', name_suffix=u'',
+                 collection_find=u'', collection_replace=u'',
+                 collection_prefix=u'', collection_suffix=u'',
+                 include_views=True, include_legends=True, include_schedules=True,
+                 include_images=True, include_lines=True, include_text=True,
+                 include_clouds=False, include_dwgs=False, include_symbols=False,
+                 include_dimensions=False, include_additional_revisions=False,
+                 use_existing_legends=True, use_existing_schedules=True,
+                 view_duplicate_option=u'duplicate', count=1):
+        self.view_find = view_find
+        self.view_replace = view_replace
+        self.view_prefix = view_prefix
+        self.view_suffix = view_suffix
+        self.number_find = number_find
+        self.number_replace = number_replace
+        self.number_prefix = number_prefix
+        self.number_suffix = number_suffix
+        self.name_find = name_find
+        self.name_replace = name_replace
+        self.name_prefix = name_prefix
+        self.name_suffix = name_suffix
+        self.collection_find = collection_find
+        self.collection_replace = collection_replace
+        self.collection_prefix = collection_prefix
+        self.collection_suffix = collection_suffix
+        self.include_views = include_views
+        self.include_legends = include_legends
+        self.include_schedules = include_schedules
+        self.include_images = include_images
+        self.include_lines = include_lines
+        self.include_text = include_text
+        self.include_clouds = include_clouds
+        self.include_dwgs = include_dwgs
+        self.include_symbols = include_symbols
+        self.include_dimensions = include_dimensions
+        self.include_additional_revisions = include_additional_revisions
+        self.use_existing_legends = use_existing_legends
+        self.use_existing_schedules = use_existing_schedules
+        self.view_duplicate_option = view_duplicate_option
+        try:
+            c = int(count)
+        except (ValueError, TypeError):
+            c = 1
+        self.count = c if c >= 1 else 1
 
 
 _VIEW_DUP_MAP = {
@@ -368,7 +431,8 @@ class DuplicationSheetsService(object):
         """Corps par feuille de l'ancienne `duplicate_selected_sheets` (sans
         transaction, gérée par `duplicate()`). `index` est le numéro de la
         copie courante, il alimente le token {n} du nommage ; `rang` est
-        son rang dans l'ensemble des copies, il alimente {i}."""
+        son rang dans l'ensemble des copies, il alimente {i}. Retourne la
+        nouvelle feuille."""
 
         # TITLE BLOCK
         title_block = self.get_sheet_title_block(sheet)
@@ -429,6 +493,8 @@ class DuplicationSheetsService(object):
         # SET ADDITIONAL REVISIONS
         if options.include_additional_revisions:
             self.set_additional_revisions_on_sheet(sheet, new_sheet)
+
+        return new_sheet
 
     def set_additional_revisions_on_sheet(self, sheet, new_sheet):
         # type:(ViewSheet, ViewSheet) -> None

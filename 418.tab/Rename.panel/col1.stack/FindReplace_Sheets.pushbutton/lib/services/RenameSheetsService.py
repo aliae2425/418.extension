@@ -13,9 +13,9 @@ except Exception:
         return x or u'SansNom'
 
 try:
-    from core.rename_service import RenameService
+    from core.rename_service import RenameService, affecter
 except Exception:
-    from lib.core.rename_service import RenameService
+    from lib.core.rename_service import RenameService, affecter
 
 
 class RenameSheetsService(object):
@@ -45,28 +45,10 @@ class RenameSheetsService(object):
 
     def _rename_number(self, sheet, svc, index=1):
         new_val = sanitize_revit_name(svc.apply(sheet.SheetNumber, index=index))
-        if new_val == sheet.SheetNumber:
-            return
-        fail = 0
-        candidate = new_val
-        while fail < 5:
-            try:
-                sheet.SheetNumber = candidate
-                return
-            except Exception:
-                candidate += u'*'
-                fail += 1
+        if new_val != sheet.SheetNumber:
+            affecter(sheet, 'SheetNumber', new_val)
 
     def _rename_name(self, sheet, svc, index=1):
         new_val = sanitize_revit_name(svc.apply(sheet.Name, index=index))
-        if new_val == sheet.Name:
-            return
-        fail = 0
-        candidate = new_val
-        while fail < 5:
-            try:
-                sheet.Name = candidate
-                return
-            except Exception:
-                candidate += u'*'
-                fail += 1
+        if new_val != sheet.Name:
+            affecter(sheet, 'Name', new_val)

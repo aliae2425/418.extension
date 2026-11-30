@@ -238,8 +238,8 @@ Moitié « hors Revit » : `vendor/.../main.py` (FastMCP, `uv run`).
 ├── 418.panel/Infos.pushbutton/               ← modale « À propos »
 ├── Export.panel/BatchExport.pushbutton/      ← export PDF/DWG en lot (principal)
 ├── Manage.panel/Materiaux.pushbutton/        ← voir, éditer, remplacer, renommer
-├── Duplicate.panel/col1.stack/{duplicate_sheets, views_duplicate}.pushbutton/
-├── Rename.panel/col1.stack/{FindReplace_Sheets, FindReplace - Views}.pushbutton/
+├── Duplicate.panel/col1.stack/{DuplicateCollection, duplicate_sheets, views_duplicate}.pushbutton/   ← jeu · feuilles · vues
+├── Rename.panel/col1.stack/{RenameCollection, FindReplace_Sheets, FindReplace - Views}.pushbutton/ ← jeu · feuilles · vues
 ├── Tools.panel/{ImageCrop, SvgImport}.pushbutton/
 ├── Align.panel/col{1,2,3}.stack/             ← 8 boutons aligner/centrer/répartir
 ├── OpenArchi.panel/Chat.pushbutton/          ← ouvre le panneau de chat (BÊTA)
@@ -262,19 +262,22 @@ n'importe quel bouton.
 lib/
 ├── core/   AppPaths, UserConfig, sanitize, transaction, selection, align,
 │           bulk_edit, list_selection, text_filter, token_expander,
+│           duplication_feuilles (service partagé feuilles / jeux),
 │           rename_service, et pour le harnais : chat_syntaxe, chat_cli,
 │           chat_openai, chat_oauth, prompt, journal, api418, routes418,
 │           revit_outils, markdown_simple, attente
 └── ui/
     ├── base/     BaseViewModel, BaseWindow, RailWindow,
-    │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM
+    │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM,
+    │             DuplicationFeuillesVM
     ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime,
     │             FlowMarkdown
     ├── OpenArchiPanel · OpenArchiChatVM · OpenArchiConfig
     └── GUI/
         ├── resources/  Colors/Styles + variantes Dark (SEULE copie des thèmes)
         │                et Icons.xaml (SEULE copie du jeu d'icônes)
-        └── pages/      SelectionPage.xaml, OpenArchiPanel.xaml
+        └── pages/      SelectionPage.xaml, OpenArchiPanel.xaml,
+                        DuplicationParamsPage.xaml, DuplicationNommagePage.xaml
 ```
 
 **La logique partagée va ici, pas dans un bouton.** Tout ce qui est dupliqué
@@ -339,7 +342,7 @@ couche. Un outil appelle
 `SelectionPageVM.depuis_descripteurs(descripteurs, ids, titre, est_identifiant=…)`
 avec des triplets `(id, colonne_gauche, nom)`.
 
-**Outils à rail** : les 4 outils de `Duplicate.panel` / `Rename.panel` et Matériaux héritent de
+**Outils à rail** : les 6 outils de `Duplicate.panel` / `Rename.panel` et Matériaux héritent de
 `RailWindow` (socle) et ne déclarent que de la donnée — `ONGLETS`, `SUIVANTS`,
 `RUN`, `RADIOS`. Contrat côté VM : `Mode` (chaîne) + `set_mode()` + un attribut
 par onglet. La page Sélection est partagée
