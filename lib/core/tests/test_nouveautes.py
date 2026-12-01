@@ -47,7 +47,7 @@ class TestNouveautes(unittest.TestCase):
     def test_url(self):
         self.assertEqual(
             nouveautes.url('2.13.0'),
-            'https://cloud.418.com/news/v2.13.0')
+            'https://cloud.418.archi/news/v2.13.0')
 
     def test_lire_version(self):
         racine = os.path.abspath(os.path.join(_SHARED_LIB, '..'))
