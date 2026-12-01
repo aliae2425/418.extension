@@ -35,5 +35,22 @@ def controle_webview(url, dossier_donnees):
     proprietes.UserDataFolder = dossier_donnees
     vue = WebView2()
     vue.CreationProperties = proprietes
+    vue.CoreWebView2InitializationCompleted += _liens_externes
     vue.Source = Uri(url)
     return vue
+
+
+def _liens_externes(vue, args):
+    """`target="_blank"` : le navigateur par défaut, pas une popup Edge."""
+    if not args.IsSuccess:
+        return
+
+    def nouvelle_fenetre(sender, demande):
+        demande.Handled = True
+        if demande.Uri.startswith(('https://', 'http://')):
+            from System.Diagnostics import Process, ProcessStartInfo
+            info = ProcessStartInfo(demande.Uri)
+            info.UseShellExecute = True   # .NET 8 : sinon pas d'URL
+            Process.Start(info)
+
+    vue.CoreWebView2.NewWindowRequested += nouvelle_fenetre
