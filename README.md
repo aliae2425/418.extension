@@ -154,7 +154,7 @@ Mise à jour : `git pull`, puis Reload.
 | Tools | **ImageCrop** | Découpe une image importée selon des zones de pochage |
 | Tools | **Importer SVG** | Importe un SVG dans la vue active, via un DXF temporaire |
 | Align | **8 boutons** | Aligner, centrer, répartir les éléments d'une vue |
-| 418 | **À propos** | Version, dépôt, licence |
+| 418 | **À propos** | Accueil de 418.cloud : version, nouveautés, documentation, fonctionnalités |
 
 ## Export
 

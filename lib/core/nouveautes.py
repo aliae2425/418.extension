@@ -19,6 +19,8 @@ except Exception:
 # contenu du fichier VERSION. Servie par 418.cloud (`/news/<slug>`), qui
 # retombe sur sa page type tant que la version n'a pas la sienne.
 URL = 'https://cloud.418.archi/news/v{version}'
+# « À propos » : l'accueil de 418.cloud, pointé sur la version installée.
+ACCUEIL = 'https://cloud.418.archi/?version={version}'
 
 NAMESPACE = 'nouveautes'
 _CLE = 'version_vue'
@@ -36,6 +38,15 @@ def lire_version():
 
 def url(version):
     return URL.format(version=version)
+
+
+def url_accueil(version):
+    return ACCUEIL.format(version=version)
+
+
+def avec_theme(adresse, theme):
+    """`adresse` + `theme=…`, qu'elle ait déjà une query ou non."""
+    return u'{}{}theme={}'.format(adresse, '&' if '?' in adresse else '?', theme)
 
 
 def a_afficher(version, cfg):

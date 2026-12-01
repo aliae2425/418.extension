@@ -291,7 +291,7 @@ modules importés à sa construction.
 
 ```
 418.tab/                                      ← panneaux dans l'ordre de bundle.yaml
-├── 418.panel/Infos.pushbutton/               ← modale « À propos »
+├── 418.panel/Infos.pushbutton/               ← « À propos » : ui.Nouveautes sur l'accueil de 418.cloud
 ├── Export.panel/BatchExport.pushbutton/      ← export PDF/DWG en lot (principal)
 ├── Manage.panel/Materiaux.pushbutton/        ← voir, éditer, remplacer, renommer
 ├── Duplicate.panel/col1.stack/{DuplicateCollection, duplicate_sheets, views_duplicate}.pushbutton/   ← jeu · feuilles · vues
@@ -332,7 +332,7 @@ lib/
     ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime,
     │             webview (WebView2 monté depuis Python)
     ├── OpenArchiPanel   l'hôte du WebView2, et rien d'autre
-    ├── Nouveautes       page de release, 1×/version au démarrage (+ « À propos »)
+    ├── Nouveautes       page de release, 1×/version au démarrage ; sert aussi « À propos »
     └── GUI/
         ├── resources/  Colors/Styles + variantes Dark (SEULE copie des thèmes)
         │                et Icons.xaml (SEULE copie du jeu d'icônes)

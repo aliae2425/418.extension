@@ -49,6 +49,17 @@ class TestNouveautes(unittest.TestCase):
             nouveautes.url('2.13.0'),
             'https://cloud.418.archi/news/v2.13.0')
 
+    def test_url_accueil(self):
+        self.assertEqual(
+            nouveautes.url_accueil('2.13.0'),
+            'https://cloud.418.archi/?version=2.13.0')
+
+    def test_avec_theme(self):
+        self.assertEqual(nouveautes.avec_theme('https://x/a', 'sombre'),
+                         'https://x/a?theme=sombre')
+        self.assertEqual(nouveautes.avec_theme('https://x/?version=1', 'clair'),
+                         'https://x/?version=1&theme=clair')
+
     def test_lire_version(self):
         racine = os.path.abspath(os.path.join(_SHARED_LIB, '..'))
         with io.open(os.path.join(racine, 'VERSION'), encoding='utf-8') as f:

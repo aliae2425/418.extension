@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Fenêtre « Nouveautés » : la page de release de la version, en WebView2.
 
-Ouverte une fois par version par le `startup.py` racine, et à la demande
-depuis « À propos ».
+Ouverte une fois par version par le `startup.py` racine. Sert aussi
+« À propos », sur l'accueil de 418.cloud.
 """
 from __future__ import unicode_literals
 import os
@@ -29,19 +29,20 @@ _DWM_ARRONDIS = 2
 
 
 class Nouveautes(BaseWindow):
-    def __init__(self, version=None):
+    def __init__(self, version=None, url=None, titre=None):
         chemins = AppPaths()
         super(Nouveautes, self).__init__(
             os.path.join(chemins.ui_gui_dir(), 'Nouveautes.xaml'))
         self._version = version or nouveautes.lire_version()
-        self._url = nouveautes.url(self._version)
+        self._url = url or nouveautes.url(self._version)
+        self._titre = titre or u'418 · Nouveautés v{}'.format(self._version)
         self._dossier_donnees = os.path.join(chemins.data_dir(), 'webview2')
 
     def _load(self):
         super(Nouveautes, self)._load()
         if self._window is None:
             return
-        self._window.Title = u'418 · Nouveautés v{}'.format(self._version)
+        self._window.Title = self._titre
         titre = self._window.FindName('TitreTextBlock')
         if titre is not None:
             titre.Text = self._window.Title
@@ -74,7 +75,7 @@ class Nouveautes(BaseWindow):
             # La page suit le thème de REVIT, pas celui de Windows.
             theme = 'sombre' if is_dark() else 'clair'
             navigateur = controle_webview(
-                u'{}?theme={}'.format(self._url, theme), self._dossier_donnees)
+                nouveautes.avec_theme(self._url, theme), self._dossier_donnees)
             hote.Child = navigateur
             # Libère le processus Edge à la fermeture plutôt qu'au GC.
             self._window.Closed += lambda sender, args: navigateur.Dispose()
