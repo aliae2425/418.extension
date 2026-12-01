@@ -1,33 +1,6 @@
-<<<<<<< HEAD
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="418.tab/418.panel/Infos.pushbutton/icon.dark.png">
-    <img src="418.tab/418.panel/Infos.pushbutton/icon.png" width="90" height="90" alt="418.extension">
-  </picture>
-</p>
-
-<h1 align="center">418.extension</h1>
-
-<p align="center">
-  <em>I'm a teapot.</em>
-</p>
-
-<p align="center">
-  <img alt="Revit 2026+" src="https://img.shields.io/badge/Revit-2026%2B-0696D7?style=for-the-badge&logo=autodesk&logoColor=white">
-  <img alt="Extension pyRevit" src="https://img.shields.io/badge/pyRevit-extension-F7941E?style=for-the-badge">
-  <img alt="IronPython 2.7" src="https://img.shields.io/badge/IronPython-2.7-3776AB?style=for-the-badge&logo=python&logoColor=white">
-</p>
-
-<p align="center">
-  <a href="https://github.com/aliae2425/418.extension/tags"><img alt="Version" src="https://img.shields.io/github/v/tag/aliae2425/418.extension?style=for-the-badge&label=version&color=4c1&filter=v*"></a>
-  <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-4c1?style=for-the-badge"></a>
-  <a href="https://forthebadge.com"><img alt="Built with love" src="https://forthebadge.com/images/badges/built-with-love.svg"></a>
-</p>
-=======
 <p align="center"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="418.tab/418.panel/Infos.pushbutton/icon.dark.png">
 <img src="418.tab/418.panel/Infos.pushbutton/icon.png" alt="" width="90" height="90"></picture></p>
->>>>>>> Developpement
 
 <h1 align="center">418.extension</h1>
 
@@ -171,13 +144,15 @@ Mise à jour : `git pull`, puis Reload.
 | Onglet | Bouton | Ce que ça fait |
 |---|---|---|
 | Export | **Export** | PDF/DWG en lot, par jeu de feuilles ou feuille par feuille |
-| Tools | **Dupliquer feuilles** | Duplique des feuilles avec leur contenu, en renommant à la volée |
-| Tools | **Dupliquer vues** | Duplique des vues en N copies (avec/sans détails, dépendantes) |
-| Tools | **Renommer feuilles** | Rechercher-remplacer, préfixe, suffixe — numéro et nom séparément |
-| Tools | **Renommer vues** | Idem sur les noms de vues |
+| Manage | **Matériaux** | Voir, éditer, remplacer, renommer les matériaux du modèle |
+| Duplicate | **Dupliquer jeu** | Duplique des jeux de feuilles : chaque copie forme un nouveau jeu, feuilles renommées en cascade |
+| Duplicate | **Dupliquer feuilles** | Duplique des feuilles avec leur contenu, en renommant à la volée |
+| Duplicate | **Dupliquer vues** | Duplique des vues en N copies (avec/sans détails, dépendantes) |
+| Rename | **Renommer jeu** | Renomme des jeux de feuilles et, en cascade, leurs feuilles et les vues placées |
+| Rename | **Renommer feuilles** | Rechercher-remplacer, préfixe, suffixe — numéro et nom séparément |
+| Rename | **Renommer vues** | Idem sur les noms de vues |
 | Tools | **ImageCrop** | Découpe une image importée selon des zones de pochage |
 | Tools | **Importer SVG** | Importe un SVG dans la vue active, via un DXF temporaire |
-| Manage | **Matériaux** | Voir, éditer, remplacer, renommer les matériaux du modèle |
 | Align | **8 boutons** | Aligner, centrer, répartir les éléments d'une vue |
 | 418 | **À propos** | Version, dépôt, licence |
 
@@ -222,7 +197,7 @@ sortie. Les caractères interdits par Windows sont retirés automatiquement.
 
 ## Les autres outils, en bref
 
-**Dupliquer feuilles / vues.** Sélection → options → aperçu → validation. Vous
+**Dupliquer jeu / feuilles / vues.** Sélection → options → aperçu → validation. Vous
 choisissez ce qui suit la copie (vues, légendes, nomenclatures, détails), le mode
 de duplication, et le renommage appliqué aux copies.
 
@@ -257,7 +232,7 @@ afficher : **pyRevit → Settings → « Load Beta Tools »**, puis Reload.
 | Onglet | Outil | État |
 |---|---|---|
 | Audit | **Audit** | Analyse de santé du modèle — fonctionnel, pas stabilisé |
-| OpenArchi | **Chat** | Harnais LLM : panneau de chat ancré, pont MCP vers la maquette |
+| OpenArchi | **Chat** | Chat dans Revit : panneau ancré en WebView2, plusieurs fournisseurs, outils sur la maquette |
 
 Ne comptez pas dessus en production : ça peut changer ou disparaître sans préavis.
 
