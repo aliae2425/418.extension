@@ -18,7 +18,7 @@ except Exception:
 # Seul endroit où changer la page affichée ; `{version}` est remplacé par le
 # contenu du fichier VERSION. Servie par 418.cloud (`/news/<slug>`), qui
 # retombe sur sa page type tant que la version n'a pas la sienne.
-URL = 'https://cloud.418.com/news/v{version}'
+URL = 'https://cloud.418.archi/news/v{version}'
 
 NAMESPACE = 'nouveautes'
 _CLE = 'version_vue'
