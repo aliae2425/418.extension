@@ -29,7 +29,9 @@ _DWM_ARRONDIS = 2
 
 
 class Nouveautes(BaseWindow):
-    def __init__(self, version=None, url=None, titre=None):
+    def __init__(self, version=None, url=None, titre=None, taille=None):
+        # taille : (largeur, hauteur) en DIP → fenêtre fixe, non redimensionnable.
+        self._taille = taille
         chemins = AppPaths()
         super(Nouveautes, self).__init__(
             os.path.join(chemins.ui_gui_dir(), 'Nouveautes.xaml'))
@@ -46,6 +48,10 @@ class Nouveautes(BaseWindow):
         titre = self._window.FindName('TitreTextBlock')
         if titre is not None:
             titre.Text = self._window.Title
+        if self._taille:
+            from System.Windows import ResizeMode
+            self._window.Width, self._window.Height = self._taille
+            self._window.ResizeMode = ResizeMode.NoResize
         self._arrondit_coins()
         self._monte_navigateur()
 

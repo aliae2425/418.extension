@@ -14,4 +14,4 @@ from ui.Nouveautes import Nouveautes
 if __name__ == '__main__':
     version = nouveautes.lire_version()
     Nouveautes(version, url=nouveautes.url_accueil(version),
-               titre=u'418 · À propos').ouvrir()
+               titre=u'418 · À propos', taille=(760, 440)).ouvrir()
