@@ -38,7 +38,6 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
     <!-- Barre de titre draggable -->
@@ -64,8 +63,8 @@
               Margin="0,0,4,0"/>
     </Grid>
 
-    <!-- Si le contrôle ne peut pas être créé, le message reste en place et
-         « Ouvrir dans le navigateur » prend le relais. -->
+    <!-- Si le contrôle ne peut pas être créé, le message reste en place,
+         avec l'adresse de la page. -->
     <Border Grid.Row="1" x:Name="WebHost">
       <TextBlock x:Name="WebHostMessage"
                  Text="Chargement des nouveautés…"
@@ -76,14 +75,5 @@
                  VerticalAlignment="Center"
                  Margin="24"/>
     </Border>
-
-    <StackPanel Grid.Row="2"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Margin="16,12,16,16">
-        <Button x:Name="NavigateurButton"
-                Content="Ouvrir dans le navigateur"
-                Height="30" Padding="12,0"/>
-      </StackPanel>
   </Grid>
 </Window>

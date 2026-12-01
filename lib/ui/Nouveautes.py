@@ -48,9 +48,6 @@ class Nouveautes(BaseWindow):
             titre.Text = self._window.Title
         self._arrondit_coins()
         self._monte_navigateur()
-        bouton = self._window.FindName('NavigateurButton')
-        if bouton is not None:
-            bouton.Click += lambda sender, args: os.startfile(self._url)
 
     def _arrondit_coins(self):
         # Coins arrondis par Windows lui-même : seule façon de rogner aussi
@@ -83,8 +80,8 @@ class Nouveautes(BaseWindow):
             message = self._window.FindName('WebHostMessage')
             if message is not None:
                 message.Text = (
-                    u'Page non affichable ici : {}\n\n'
-                    u'Utilisez « Ouvrir dans le navigateur ».'.format(erreur))
+                    u'Page non affichable ici : {}\n\n{}'.format(
+                        erreur, self._url))
 
     def ouvrir(self):
         """Comme `show()`, mais NON modal : Revit reste utilisable."""
