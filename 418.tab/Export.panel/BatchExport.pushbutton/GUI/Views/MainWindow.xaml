@@ -780,6 +780,84 @@
               </Border>
 
               <!--
+                Date du cartouche : format (éditeur de nommage, kind 'date'),
+                paramètre de la feuille à vérifier et bascule de vérification
+                avant l'export (cf. MainViewModel.PatternDateApercu /
+                DateParam / VerifierDates). EditDateFormatButton est câblé par
+                MainWindowView.wire_naming_editors().
+              -->
+              <Border Style="{DynamicResource CardStyle}">
+                <Expander Style="{DynamicResource CollectionExpanderStyle}"
+                          IsExpanded="False">
+                  <Expander.Header>
+                    <TextBlock Text="Date du cartouche"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="14"/>
+                  </Expander.Header>
+
+                  <StackPanel Orientation="Vertical" Margin="0,10,0,0">
+                    <TextBlock Text="Avant l'export, vérifie que les cartouches portent la date du jour et propose de la mettre à jour."
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12.5"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12"/>
+
+                    <!-- Ligne Format : aperçu de la date du jour / icône d'édition -->
+                    <Grid Margin="0,0,0,10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0"
+                                 Text="Format"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"/>
+                      <TextBlock Grid.Column="1"
+                                 Text="{Binding PatternDateApercu}"
+                                 Foreground="{DynamicResource TextSecondaryBrush}"
+                                 FontFamily="Consolas"
+                                 FontSize="12.5"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,10,0"/>
+                      <Button Grid.Column="2"
+                              x:Name="EditDateFormatButton"
+                              Content="&#x270E;"
+                              ToolTip="Éditer le format de la date"
+                              Width="32" Height="32"
+                              Padding="0"
+                              FontSize="14"
+                              Style="{DynamicResource SecondaryActionButtonStyle}"/>
+                    </Grid>
+
+                    <!-- Ligne Paramètre : date d'émission intégrée, puis les
+                         paramètres texte modifiables des cartouches -->
+                    <Grid Margin="0,0,0,10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0"
+                                 Text="Paramètre"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"/>
+                      <ComboBox Grid.Column="1"
+                                ItemsSource="{Binding ParametresDate}"
+                                SelectedItem="{Binding DateParamChoix, Mode=TwoWay}"
+                                ToolTip="Paramètre texte du cartouche portant la date."/>
+                    </Grid>
+
+                    <CheckBox Content="Vérifier avant l'export"
+                              Style="{DynamicResource ToggleSwitchStyle}"
+                              IsChecked="{Binding VerifierDates, Mode=TwoWay}"
+                              Margin="0,4"/>
+                  </StackPanel>
+                </Expander>
+              </Border>
+
+              <!--
                 Groupe 3 : Profils. Même structure « carte de collection »
                 que les groupes précédents.
 

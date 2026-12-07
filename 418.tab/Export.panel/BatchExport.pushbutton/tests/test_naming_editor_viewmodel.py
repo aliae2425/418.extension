@@ -265,6 +265,41 @@ class TestNamingEditorViewModelEnregistrer(unittest.TestCase):
         self.assertFalse(vm.enregistrer())
 
 
+class TestNamingEditorViewModelModeDate(unittest.TestCase):
+    """Mode 'date' contre le VRAI NamingService (config en mémoire)."""
+
+    def setUp(self):
+        from lib.services.NamingService import NamingService
+
+        class _Cfg(dict):
+            def set(self, k, v):
+                self[k] = v
+                return True
+
+        self.cfg = _Cfg()
+        self.vm = NamingEditorViewModel('date', naming_service=NamingService(config=self.cfg))
+
+    def test_titre_et_motif_par_defaut(self):
+        self.assertEqual(u'Format de la date du cartouche', self.vm.Titre)
+        self.assertEqual(u'{date_jour}.{date_mois}.{date_annee}', self.vm.Pattern)
+        self.assertFalse(self.vm.FiltreVisible)
+
+    def test_seuls_les_jetons_date(self):
+        tokens = [t.token for t in self.vm.AvailableTokens]
+        self.assertTrue(tokens)
+        self.assertTrue(all(t.startswith(u'{date') for t in tokens))
+
+    def test_apercu_resolu_a_la_date_du_jour(self):
+        import datetime
+        self.vm.Pattern = u'{date_annee}/{date_mois}'
+        self.assertEqual(datetime.date.today().strftime('%Y/%m'), self.vm.Apercu)
+
+    def test_enregistrer(self):
+        self.vm.Pattern = u'{date}'
+        self.assertTrue(self.vm.enregistrer())
+        self.assertEqual(u'{date}', self.cfg['pattern_date'])
+
+
 class TestTokenItemVMEtSourceItemVM(unittest.TestCase):
     def test_tokenitemvm_valeurs_none_deviennent_chaine_vide(self):
         item = TokenItemVM(None, None, None)

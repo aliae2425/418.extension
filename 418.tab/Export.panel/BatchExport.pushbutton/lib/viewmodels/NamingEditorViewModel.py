@@ -26,6 +26,7 @@ except Exception:
 _TITRES = {
     u'sheet': u'Nommage des feuilles',
     u'set': u'Nommage des carnets',
+    u'date': u'Format de la date du cartouche',
 }
 
 # Mapping source -> nom de brush (clés définies dans Colors.xaml/ColorsDark.xaml).
@@ -100,7 +101,7 @@ class SourceItemVM(object):
 class NamingEditorViewModel(BaseViewModel):
     """VM de la modale « Éditeur de nommage », mode jetons.
 
-    `kind` : 'sheet' ou 'set'. Détermine le titre affiché et la clé de
+    `kind` : 'sheet', 'set' ou 'date'. Détermine le titre affiché et la clé de
     persistance utilisée par `NamingService.load`/`save`.
 
     Le motif (`Pattern`) est une chaîne éditable directement par
@@ -109,11 +110,15 @@ class NamingEditorViewModel(BaseViewModel):
     `FiltreSource`). Le VM n'a pas accès au curseur du TextBox --
     l'insertion à la position du curseur est câblée côté VUE
     (NamingEditorView).
+
+    Mode 'date' (format de la date du cartouche) : seuls les jetons
+    `{date...}` sont proposés, le filtre de source est masqué et l'aperçu
+    est la date du jour résolue.
     """
 
     def __init__(self, kind, naming_service=None):
         super(NamingEditorViewModel, self).__init__()
-        self._kind = kind if kind in (u'sheet', u'set') else u'sheet'
+        self._kind = kind if kind in (u'sheet', u'set', u'date') else u'sheet'
 
         if naming_service is not None:
             self._naming_service = naming_service
@@ -174,6 +179,11 @@ class NamingEditorViewModel(BaseViewModel):
         self.notify_property(u'Apercu')
 
     @property
+    def FiltreVisible(self):
+        """Filtre de source masqué en mode 'date' (une seule source)."""
+        return self._kind != u'date'
+
+    @property
     def AvailableTokens(self):
         """Liste de `TokenItemVM` : jetons génériques statiques
         (`available_tokens()` -> système / feuille / jeu) FUSIONNÉS avec les
@@ -188,11 +198,15 @@ class NamingEditorViewModel(BaseViewModel):
             bruts = list(self._naming_service.available_tokens() or [])
         except Exception:
             bruts = []
-        try:
-            projet = self._naming_service.project_param_tokens() or []
-            bruts = bruts + list(projet)
-        except Exception:
-            pass
+        if self._kind == u'date':
+            # Format de date : jetons `{date...}` seuls, pas de params projet.
+            bruts = [d for d in bruts if (d.get('token') or u'').startswith(u'{date')]
+        else:
+            try:
+                projet = self._naming_service.project_param_tokens() or []
+                bruts = bruts + list(projet)
+            except Exception:
+                pass
         return [
             TokenItemVM(
                 d.get('token', u''), d.get('desc', u''), d.get('source', u''),
@@ -237,9 +251,13 @@ class NamingEditorViewModel(BaseViewModel):
         (`{param_projet:NOM}` + legacy `{projet_*}`) sont résolus en leur
         VALEUR réelle ; tout autre jeton (`{numero}`, `{nom}`, `{titre}`,
         `{date}`) reste littéral. Repli sur le motif brut si le service est
-        absent ou ne fournit pas `resolve_project_values` (ex. tests)."""
+        absent ou ne fournit pas `resolve_project_values` (ex. tests).
+
+        Mode 'date' : motif entièrement résolu (date du jour)."""
         if self._naming_service is not None:
             try:
+                if self._kind == u'date':
+                    return self._naming_service.resolve_for_element(None, self._pattern)
                 return self._naming_service.resolve_project_values(self._pattern)
             except Exception:
                 pass

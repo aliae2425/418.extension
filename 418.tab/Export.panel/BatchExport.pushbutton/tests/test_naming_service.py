@@ -391,5 +391,17 @@ class TestNamingServicePersistence(unittest.TestCase):
         self.assertEqual(loaded_rows, [])
 
 
+    def test_date_defaut_jour_mois_annee(self):
+        self.assertEqual(('{date_jour}.{date_mois}.{date_annee}', []),
+                         self.service.load('date'))
+
+    def test_date_aller_retour_sans_rows(self):
+        self.assertTrue(self.service.save('date', '{date}'))
+        self.assertEqual('{date}', self.config.get('pattern_date'))
+        self.assertEqual(('{date}', []), self.service.load('date'))
+        # Aucune clé rows parasite pour la date.
+        self.assertNotIn('pattern_date_rows', self.config._store)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -134,6 +134,16 @@ class TestProfilDefaut(unittest.TestCase):
         self.assertEqual(u'', self.cfg.get('pdf_setup_name'))
         self.assertEqual(u'', self.cfg.get('dwg_setup_name'))
 
+    def test_date_du_cartouche_dans_le_profil(self):
+        for cle in ('pattern_date', 'date_param', 'date_verifier'):
+            self.assertIn(cle, ProfileService.CLES)
+            self.assertIn(cle, DEFAUT)
+        self.svc.apply(NOM_DEFAUT)
+        self.assertEqual(u'{date_jour}.{date_mois}.{date_annee}',
+                         self.cfg.get('pattern_date'))
+        self.assertEqual(u'', self.cfg.get('date_param'))
+        self.assertEqual(u'1', self.cfg.get('date_verifier'))
+
     def test_indelebile_et_nom_reserve(self):
         self.assertRaises(ValueError, self.svc.delete, NOM_DEFAUT)
         self.assertRaises(ValueError, self.svc.save, NOM_DEFAUT)

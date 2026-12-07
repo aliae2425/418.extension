@@ -57,6 +57,14 @@ except Exception:
         ProfileService = None  # type: ignore
 
 try:
+    from services.DateCartoucheService import DateCartoucheService
+except Exception:
+    try:
+        from lib.services.DateCartoucheService import DateCartoucheService
+    except Exception:
+        DateCartoucheService = None  # type: ignore
+
+try:
     from core.UserConfig import UserConfig
 except Exception:
     try:
@@ -158,6 +166,14 @@ _CFG_KEY_EXCLUES_JEUX = 'jeux_exclues'
 _CFG_KEY_COMBINE_PDF = 'manual_combine_pdf'
 _CFG_KEY_PDF_COMBINE_TITLE = 'manual_pdf_combine_title'
 
+# Date du cartouche vérifiée avant export. `date_param` vide = paramètre
+# intégré « Date d'émission de la feuille ». Motif par défaut repris de
+# NamingService (clé 'pattern_date') quand le service ne le connaît pas.
+_CFG_KEY_DATE_PARAM = 'date_param'
+_CFG_KEY_DATE_VERIFIER = 'date_verifier'
+_PATTERN_DATE_DEFAUT = u'{date_jour}.{date_mois}.{date_annee}'
+_LIBELLE_DATE_EMISSION = u"Date d'émission de la feuille"
+
 
 def _champ(source, cle, defaut=None):
     """Champ d'un descripteur de service, tolérant au non-dict.
@@ -180,7 +196,8 @@ def _format_duree(secondes):
 class MainViewModel(BaseViewModel):
     def __init__(self, doc=None, sheet_service=None, naming_service=None,
                  destination_service=None, config=None,
-                 pdf_service=None, dwg_service=None, profile_service=None):
+                 pdf_service=None, dwg_service=None, profile_service=None,
+                 date_service=None):
         super(MainViewModel, self).__init__()
         self._doc = doc
         self._titre = u'Exportation'
@@ -272,6 +289,17 @@ class MainViewModel(BaseViewModel):
             except Exception:
                 self._profile_service = None
         self._profil_actif = u''
+
+        # Date du cartouche : vérifiée avant export. `_confirmer_dates_cb`
+        # est posé par la vue : `cb(items, valeur)` -> 'maj' | 'ignorer' |
+        # 'annuler'. Absent -> 'ignorer' (export inchangé).
+        if date_service is not None:
+            self._date_service = date_service
+        else:
+            self._date_service = (DateCartoucheService()
+                                  if DateCartoucheService is not None else None)
+        self._confirmer_dates_cb = None
+        self._parametres_date = None  # liste des cartouches, lue au 1er accès
 
         # Données « par jeu » : liste unique, éditable (badges cliquables).
         # Les flags viennent UNIQUEMENT des clics de l'utilisateur, jamais du
@@ -638,7 +666,8 @@ class MainViewModel(BaseViewModel):
                 pattern_carnet = u''
         self._pattern_feuille_apercu = pattern_feuille
         self._pattern_carnet_apercu = pattern_carnet
-        for name in (u'PatternFeuilleApercu', u'PatternCarnetApercu'):
+        for name in (u'PatternFeuilleApercu', u'PatternCarnetApercu',
+                     u'PatternDateApercu'):
             self.notify_property(name)
 
     @property
@@ -648,6 +677,75 @@ class MainViewModel(BaseViewModel):
     @property
     def PatternCarnetApercu(self):
         return self._pattern_carnet_apercu
+
+    @property
+    def PatternDateApercu(self):
+        """Date du jour selon le motif 'date'. Repli : motif par défaut,
+        puis JJ.MM.AAAA si le service de nommage est absent ou échoue."""
+        try:
+            motif = self._naming_service.load('date')[0] or _PATTERN_DATE_DEFAUT
+            valeur = self._naming_service.resolve_for_element(None, motif)
+            if valeur:
+                return valeur
+        except Exception:
+            pass
+        return time.strftime('%d.%m.%Y')
+
+    @property
+    def DateParam(self):
+        """Paramètre de date du cartouche ('' = date d'émission intégrée)."""
+        return self._cfg_get(_CFG_KEY_DATE_PARAM, u'')
+
+    @DateParam.setter
+    def DateParam(self, value):
+        value = (value or u'').strip()
+        if value == self.DateParam:
+            return
+        self._cfg_set(_CFG_KEY_DATE_PARAM, value)
+        self.notify_property(u'DateParam')
+        self.notify_property(u'DateParamChoix')
+
+    @property
+    def ParametresDate(self):
+        """Choix de la liste déroulante : la date d'émission intégrée, puis
+        les paramètres texte des cartouches. Le choix enregistré reste
+        listé même s'il a disparu de la maquette."""
+        if self._parametres_date is None:
+            noms = []
+            if self._date_service is not None and self._doc is not None:
+                try:
+                    noms = self._date_service.parametres_texte(self._doc)
+                except Exception:
+                    noms = []
+            self._parametres_date = [_LIBELLE_DATE_EMISSION] + [
+                n for n in noms if n != _LIBELLE_DATE_EMISSION]
+        courant = self.DateParam
+        if courant and courant not in self._parametres_date:
+            return self._parametres_date + [courant]
+        return self._parametres_date
+
+    @property
+    def DateParamChoix(self):
+        """Élément choisi dans ParametresDate ('' <-> date d'émission)."""
+        return self.DateParam or _LIBELLE_DATE_EMISSION
+
+    @DateParamChoix.setter
+    def DateParamChoix(self, value):
+        self.DateParam = (u'' if not value or value == _LIBELLE_DATE_EMISSION
+                          else value)
+
+    @property
+    def VerifierDates(self):
+        """Vérifier la date du cartouche avant export (défaut : oui)."""
+        return self._cfg_get(_CFG_KEY_DATE_VERIFIER, u'1') == u'1'
+
+    @VerifierDates.setter
+    def VerifierDates(self, value):
+        value = bool(value)
+        if value == self.VerifierDates:
+            return
+        self._cfg_set(_CFG_KEY_DATE_VERIFIER, u'1' if value else u'0')
+        self.notify_property(u'VerifierDates')
 
     # ------------------------------------------------------------------
     # Mode « par jeu »
@@ -1458,7 +1556,9 @@ class MainViewModel(BaseViewModel):
         aperçus de nommage (les motifs ont changé -> les noms projetés
         aussi). Best-effort : hors Revit, les refresh ne font rien."""
         for name in (u'SetupPdf', u'SetupDwg', u'CreerSousDossiers',
-                     u'SeparerFormats', u'CombinerPdf', u'TitrePdfCombine'):
+                     u'SeparerFormats', u'CombinerPdf', u'TitrePdfCombine',
+                     u'DateParam', u'DateParamChoix', u'VerifierDates',
+                     u'PatternDateApercu'):
             self.notify_property(name)
         for refresh in (u'refresh_par_jeu', u'refresh_manuel'):
             try:
@@ -1698,6 +1798,56 @@ class MainViewModel(BaseViewModel):
             return None
         return orch
 
+    def _verifier_dates(self, lister_feuilles):
+        """Propose de mettre à jour la date du cartouche des feuilles
+        rendues par `lister_feuilles()` (appelé seulement si on vérifie).
+
+        Rend False si l'utilisateur annule l'export. Toute erreur est
+        journalisée et laisse partir l'export."""
+        if not self.VerifierDates or self._date_service is None:
+            return True
+        try:
+            valeur = self.PatternDateApercu
+            items = self._date_service.feuilles_a_mettre_a_jour(
+                lister_feuilles(), self.DateParam, valeur)
+            if not items or not callable(self._confirmer_dates_cb):
+                return True
+            choix = self._confirmer_dates_cb(
+                [{'numero': u'{}'.format(getattr(f, 'SheetNumber', u'')),
+                  'nom': u'{}'.format(getattr(f, 'Name', u'')),
+                  'actuelle': actuelle}
+                 for f, _p, actuelle in items], valeur)
+            if choix == u'annuler':
+                self.StatusText = u'Export annulé.'
+                self._log(u'EXPORT', u'Export annulé (dates du cartouche).')
+                return False
+            if choix == u'maj':
+                maj, sautees = self._date_service.mettre_a_jour(
+                    self._doc, items, valeur)
+                self._log(u'EXPORT',
+                    u'Dates du cartouche : {} mise(s) à jour, {} sautée(s).'.format(
+                        maj, sautees))
+                if sautees:
+                    self.StatusText = (u'{} date(s) de cartouche non modifiable(s).'
+                                       .format(sautees))
+        except Exception as exc:
+            self._log(u'AVERT',
+                u'Vérification des dates impossible : {}'.format(exc))
+        return True
+
+    def _feuilles_par_jeu(self):
+        """Feuilles Revit des jeux cochés EXPORT, exclusions retirées."""
+        out = []
+        for c in self._collections:
+            if not c.FlagExport:
+                continue
+            exclues = self._exclues_jeux.get(c.Titre, ())
+            for s in self._sheet_service.list_sheets(c.Id) or []:
+                elem = _champ(s, 'Elem')
+                if elem is not None and _champ(s, 'Numero', u'') not in exclues:
+                    out.append(elem)
+        return out
+
     def lancer_export(self):
         """Dispatch par mode : délègue à `lancer_export_manuel()` en mode
         manuel, ou lance l'export « par jeu » via `ExportOrchestrator.run()`.
@@ -1717,6 +1867,9 @@ class MainViewModel(BaseViewModel):
 
         orch = self._creer_orchestrateur()
         if orch is None:
+            return
+
+        if not self._verifier_dates(self._feuilles_par_jeu):
             return
 
         self.StatusText = u"Préparation de l'export..."
@@ -1813,6 +1966,10 @@ class MainViewModel(BaseViewModel):
 
         orch = self._creer_orchestrateur()
         if orch is None:
+            return
+
+        if not self._verifier_dates(
+                lambda: [s.Elem for s in selection if s.Elem is not None]):
             return
 
         self.StatusText = u"Préparation de l'export..."

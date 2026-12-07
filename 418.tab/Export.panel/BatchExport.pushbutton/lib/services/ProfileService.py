@@ -53,6 +53,11 @@ DEFAUT = {
     'create_subfolders': u'0',
     'separate_format_folders': u'0',
     'manual_combine_pdf': u'0',
+    # Date du cartouche : format, paramètre ('' = Date d'émission de la
+    # feuille, intégré) et vérification avant export (activée).
+    'pattern_date': u'{date_jour}.{date_mois}.{date_annee}',
+    'date_param': u'',
+    'date_verifier': u'1',
 }
 
 
@@ -81,6 +86,7 @@ class ProfileService(object):
         'pdf_setup_name', 'dwg_setup_name',
         'create_subfolders', 'separate_format_folders',
         'manual_combine_pdf',
+        'pattern_date', 'date_param', 'date_verifier',
     )
 
     def __init__(self, config=None, dossier=None):

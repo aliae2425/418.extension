@@ -133,8 +133,10 @@ class NamingService(object):
         'Date: Jour', 'Date: Mois', 'Date: Année'
     """
 
-    _PATTERN_KEY = {'sheet': 'pattern_sheet', 'set': 'pattern_set'}
+    _PATTERN_KEY = {'sheet': 'pattern_sheet', 'set': 'pattern_set', 'date': 'pattern_date'}
     _ROWS_KEY = {'sheet': 'pattern_sheet_rows', 'set': 'pattern_set_rows'}
+    # 'date' : format de la date du cartouche (pas de rows, motif seul).
+    _DEFAUT = {'date': '{date_jour}.{date_mois}.{date_annee}'}
 
     def __init__(self, doc=None, config=None, namespace='batch_export'):
         self._doc = doc
@@ -362,7 +364,8 @@ class NamingService(object):
     # ------------------------------------------------------------------
 
     def save(self, kind, pattern, rows=None):
-        """Persiste `pattern` (chaîne canonique) pour kind ('sheet' ou 'set').
+        """Persiste `pattern` (chaîne canonique) pour kind ('sheet', 'set'
+        ou 'date' -- ce dernier sans rows).
 
         `rows` est accepté pour compat de signature avec l'ancien appelant
         (`save(kind, pattern, rows)`) mais n'est plus la source de vérité :
@@ -373,12 +376,14 @@ class NamingService(object):
             return False
         kpat = self._PATTERN_KEY.get(kind)
         krows = self._ROWS_KEY.get(kind)
-        if not kpat or not krows:
+        if not kpat:
             return False
         try:
             self._cfg.set(kpat, pattern or '')
         except Exception:
             pass
+        if not krows:
+            return True
         try:
             # ensure_ascii=False : sous IronPython 2.7 l'encodeur ASCII de
             # `json` lève sur tout accent (cf. MainViewModel._enregistrer_choix).
@@ -388,23 +393,27 @@ class NamingService(object):
         return True
 
     def load(self, kind):
-        """Retourne (pattern_string, rows_list) pour kind ('sheet' ou 'set').
+        """Retourne (pattern_string, rows_list) pour kind ('sheet', 'set' ou
+        'date' ; ce dernier retombe sur `_DEFAUT` si vide, rows toujours []).
 
         `pattern_string` est la valeur canonique (chaîne à jetons, ou ancien
         template `{Name}` produit par `build_pattern`). `rows_list` est
         conservé pour compat des appelants historiques (liste vide si le
         pattern a été enregistré sans rows, ex. saisie directe d'une chaîne
         à jetons dans l'UI)."""
+        defaut = self._DEFAUT.get(kind, '')
         if self._cfg is None:
-            return ('', [])
+            return (defaut, [])
         kpat = self._PATTERN_KEY.get(kind)
         krows = self._ROWS_KEY.get(kind)
-        if not kpat or not krows:
+        if not kpat:
             return ('', [])
         try:
-            pattern = self._cfg.get(kpat, '') or ''
+            pattern = self._cfg.get(kpat, '') or defaut
         except Exception:
-            pattern = ''
+            pattern = defaut
+        if not krows:
+            return (pattern, [])
         rows = []
         try:
             raw = self._cfg.get(krows, '')

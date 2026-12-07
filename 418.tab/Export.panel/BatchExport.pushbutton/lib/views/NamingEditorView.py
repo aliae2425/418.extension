@@ -12,11 +12,12 @@ except Exception:
 
 try:
     from System.Windows.Controls import Button
-    from System.Windows import RoutedEventHandler
+    from System.Windows import RoutedEventHandler, Visibility
     _has_wpf = True
 except Exception:
     Button = None
     RoutedEventHandler = None
+    Visibility = None
     _has_wpf = False
 
 
@@ -152,6 +153,10 @@ class NamingEditorView(BaseWindow):
         if items_control is None:
             return
         vm = self._vm
+        # Mode 'date' : une seule source, filtre inutile -> masqué.
+        if not getattr(vm, 'FiltreVisible', True):
+            items_control.Visibility = Visibility.Collapsed
+            return
 
         def _on_filter_click(sender, args):
             try:

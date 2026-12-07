@@ -145,6 +145,7 @@ class MainWindowView(BaseWindow):
         self.wire_bulk_selection()
         self.wire_ordre_manuel()
         self._vm._on_export_done_cb = self._show_export_done
+        self._vm._confirmer_dates_cb = self._confirmer_dates
         try:
             self._vm.refresh_par_jeu()
         except Exception:
@@ -212,6 +213,33 @@ class MainWindowView(BaseWindow):
         except Exception:
             pass
 
+    def _confirmer_dates(self, items, valeur):
+        """Dialogue « dates du cartouche » : `items` = feuilles dont la date
+        diffère de `valeur` (dicts numero/nom/actuelle) -> 'maj' / 'ignorer'
+        / 'annuler'. Sans pyRevit (hors Revit) : 'ignorer'."""
+        try:
+            from pyrevit import forms
+        except Exception:
+            return 'ignorer'
+        n = len(items or [])
+        lignes = [u'{} - {} : {}'.format(it.get('numero', u''), it.get('nom', u''),
+                                         it.get('actuelle') or u'« vide »')
+                  for it in (items or [])[:10]]
+        if n > 10:
+            lignes.append(u'… et {} autres'.format(n - 10))
+        maj = u'Mettre à jour et exporter'
+        ignorer = u'Exporter sans modifier'
+        reponse = forms.alert(
+            u'{} feuille(s) ne portent pas la date du jour ({}) :\n\n{}'.format(
+                n, valeur, u'\n'.join(lignes)),
+            title=u'Date du cartouche',
+            options=[maj, ignorer, u'Annuler'])
+        if reponse == maj:
+            return 'maj'
+        if reponse == ignorer:
+            return 'ignorer'
+        return 'annuler'
+
     def wire_export(self):
         if self._window is None:
             return
@@ -257,7 +285,8 @@ class MainWindowView(BaseWindow):
     def wire_naming_editors(self):
         """Câble les 2 boutons de la carte « Nommage des fichiers » (page
         Paramètres) : chacun ouvre la modale NamingEditorView pour la
-        convention correspondante ('sheet' ou 'set').
+        convention correspondante ('sheet', 'set' ou 'date' -- format de la
+        date du cartouche).
 
         Chaque bouton est optionnel (FindName peut renvoyer None) et le
         câblage entier est best-effort : si les classes modales n'ont pas pu
@@ -267,7 +296,8 @@ class MainWindowView(BaseWindow):
         if self._window is None:
             return
         mapping = (('EditSheetNamingButton', u'sheet'),
-                   ('EditSetNamingButton', u'set'))
+                   ('EditSetNamingButton', u'set'),
+                   ('EditDateFormatButton', u'date'))
         for name, kind in mapping:
             btn = self._window.FindName(name)
             if btn is None:

@@ -1919,5 +1919,152 @@ class TestMainViewModelLancerExportParJeu(unittest.TestCase):
         self.assertEqual(appel['kw']['destination'], u'C:/Test')
 
 
+class FakeDateService(object):
+    """Faux DateCartoucheService : toute feuille reçue est périmée.
+    `journal` trace l'ordre des appels (avec l'orchestrateur)."""
+
+    def __init__(self, journal, lever=False):
+        self.journal = journal
+        self.lever = lever
+        self.feuilles = None
+        self.maj = None
+
+    def feuilles_a_mettre_a_jour(self, feuilles, nom_param, valeur):
+        if self.lever:
+            raise RuntimeError(u'boom')
+        self.feuilles = list(feuilles)
+        return [(f, object(), u'01.01.2020') for f in self.feuilles]
+
+    def mettre_a_jour(self, doc, items, valeur):
+        self.maj = (items, valeur)
+        return len(items) - 1, 1
+
+
+class TestMainViewModelDatesCartouche(unittest.TestCase):
+    """Vérification de la date du cartouche avant export."""
+
+    def setUp(self):
+        OrchestrateurEspion.appels = []
+        self.journal = []
+        self.dates = FakeDateService(self.journal)
+        self.vm = MainViewModel(
+            doc=object(),
+            sheet_service=FakeSheetService(),
+            naming_service=FakeNamingService(),
+            destination_service=FakeDestinationService(u'C:/Test'),
+            config=config_avec_badges({u'Jeu A': (True, True, False)}),
+            date_service=self.dates,
+        )
+        self.vm.refresh_par_jeu()
+        self.reponse = u'ignorer'
+        self.recus = []
+
+        def cb(items, valeur):
+            self.journal.append(u'cb')
+            self.recus.append((items, valeur))
+            return self.reponse
+        self.vm._confirmer_dates_cb = cb
+
+    def _lancer(self):
+        import lib.services.ExportOrchestrator as _eo_mod
+        journal = self.journal
+
+        class Espion(OrchestrateurEspion):
+            def run(self, doc, *args, **kw):
+                journal.append(u'run')
+                return OrchestrateurEspion.run(self, doc, *args, **kw)
+
+        _orig = _eo_mod.ExportOrchestrator
+        _eo_mod.ExportOrchestrator = Espion
+        try:
+            self.vm.lancer_export()
+        finally:
+            _eo_mod.ExportOrchestrator = _orig
+
+    def test_callback_avant_l_export_sur_les_feuilles_des_jeux_coches(self):
+        self._lancer()
+        self.assertEqual(self.journal, [u'cb', u'run'])
+        self.assertEqual([f.numero for f in self.dates.feuilles], [u'01', u'02'])
+        items, valeur = self.recus[0]
+        self.assertEqual(valeur, self.vm.PatternDateApercu)
+        self.assertEqual(items[0]['actuelle'], u'01.01.2020')
+        self.assertEqual(set(items[0]), set(['numero', 'nom', 'actuelle']))
+        self.assertIsNone(self.dates.maj)
+
+    def test_feuilles_exclues_non_verifiees(self):
+        self.vm._exclues_jeux = {u'Jeu A': [u'02']}
+        self._lancer()
+        self.assertEqual([f.numero for f in self.dates.feuilles], [u'01'])
+
+    def test_annuler_n_exporte_pas(self):
+        self.reponse = u'annuler'
+        self._lancer()
+        self.assertEqual(self.journal, [u'cb'])
+        self.assertIn(u'annulé', self.vm.StatusText)
+
+    def test_maj_met_a_jour_puis_exporte(self):
+        self.reponse = u'maj'
+        self._lancer()
+        self.assertEqual(self.journal, [u'cb', u'run'])
+        self.assertEqual(len(self.dates.maj[0]), 2)
+
+    def test_verification_desactivee_pas_de_callback(self):
+        self.vm.VerifierDates = False
+        self._lancer()
+        self.assertEqual(self.journal, [u'run'])
+
+    def test_erreur_de_verification_n_empeche_pas_l_export(self):
+        self.dates.lever = True
+        self._lancer()
+        self.assertEqual(self.journal, [u'run'])
+
+    def test_sans_callback_l_export_part(self):
+        self.vm._confirmer_dates_cb = None
+        self._lancer()
+        self.assertEqual(self.journal, [u'run'])
+
+    def test_mode_manuel_annuler_n_exporte_pas(self):
+        self.reponse = u'annuler'
+        self.vm.set_mode(u'manual')
+        self.vm._sheets_manuel = [ManualSheetVM(
+            u'01', u'F1', elem=FakeSheetElem(u'01'), export_pdf=True)]
+        self._lancer()
+        self.assertEqual(self.journal, [u'cb'])
+        self.assertEqual([f.numero for f in self.dates.feuilles], [u'01'])
+
+    def test_reglages_persistes(self):
+        self.assertTrue(self.vm.VerifierDates)
+        self.assertEqual(self.vm.DateParam, u'')
+        self.vm.VerifierDates = False
+        self.vm.DateParam = u' Date cartouche '
+        cfg = self.vm._cfg
+        self.assertEqual(cfg.get('date_verifier'), u'0')
+        self.assertEqual(cfg.get('date_param'), u'Date cartouche')
+        relu = MainViewModel(doc=None, config=cfg, date_service=self.dates)
+        self.assertFalse(relu.VerifierDates)
+        self.assertEqual(relu.DateParam, u'Date cartouche')
+
+    def test_apercu_date_repli_sans_service_de_nommage(self):
+        vm = MainViewModel(doc=None, config=FakeConfig())
+        vm._naming_service = None
+        self.assertRegex(vm.PatternDateApercu, r'^\d\d\.\d\d\.\d{4}$')
+
+    def test_liste_des_parametres_du_cartouche(self):
+        self.dates.parametres_texte = lambda doc: [u'Date indice', u'Phase']
+        self.assertEqual(self.vm.ParametresDate,
+                         [u"Date d'émission de la feuille", u'Date indice', u'Phase'])
+        self.assertEqual(self.vm.DateParamChoix, u"Date d'émission de la feuille")
+        self.vm.DateParamChoix = u'Date indice'
+        self.assertEqual(self.vm.DateParam, u'Date indice')
+        self.vm.DateParamChoix = u"Date d'émission de la feuille"
+        self.assertEqual(self.vm.DateParam, u'')
+
+    def test_parametre_enregistre_absent_reste_liste(self):
+        self.dates.parametres_texte = lambda doc: []
+        self.vm.DateParam = u'Ancien'
+        self.assertEqual(self.vm.ParametresDate[-1], u'Ancien')
+        self.assertEqual(self.vm.DateParamChoix, u'Ancien')
+
+
 if __name__ == '__main__':
     unittest.main()
