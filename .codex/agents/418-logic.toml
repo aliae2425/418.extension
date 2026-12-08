@@ -23,7 +23,7 @@ leurs bindings.\r
 \r
 ## Conventions\r
 \r
-Elles vivent dans `AGENTS.md` (racine) — lis-le avant d'écrire. Les points qui te\r
+Elles vivent dans `CLAUDE.md` (racine) — lis-le avant d'écrire. Les points qui te\r
 concernent en premier : forme des import guards à deux niveaux, interdiction d'un\r
 sous-dossier `core/` ou `ui/` dans un bouton, `UserConfig` créée par le VM et\r
 **injectée** aux services (jamais instanciée dans une couche basse),\r

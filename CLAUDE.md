@@ -215,9 +215,10 @@ différence entre un flux et un diaporama.
 ### Les permissions
 
 Transcrites d'opencode (`core/src/policy.ts`, MIT, cf. `vendor/opencode-LICENSE`) :
-des règles `{motif, effet}`, effet ∈ `autoriser` / `demander` / `refuser`, et
-**la dernière qui correspond gagne**. Un défaut large en tête, chaque exception
-poussée à la fin sans réordonner ce qui précède.
+une carte nom d'outil → effet, effet ∈ `autoriser` / `demander` / `refuser`.
+**Un outil absent de la carte est autorisé** ; au départ, seuls les outils
+`irreversible` du catalogue y figurent, en `demander`. Pas de motifs glob :
+on ne règle que des noms exacts, et la dernière réponse réécrit l'entrée.
 
 Réponses `une_fois` / `toujours` / `jamais`. `une_fois` ne retient **rien** :
 c'est ce qui distingue « vas-y » de « vas-y et ne me redemande plus ». Toute
@@ -326,9 +327,10 @@ lib/
 ├── rvt/       les 57 outils Revit + les 3 routes `/418/`
 ├── web/       tout le JS, servi au WebView2 (voir « Le harnais »)
 └── ui/        WPF seulement
-    ├── base/     BaseViewModel, BaseWindow, RailWindow,
+    ├── base/     BaseViewModel (+ champ()), BaseWindow, RailWindow
+    │             (+ DuplicationFeuillesWindow), RailMainVM,
     │             SelectionPageVM, SelectionItemVM, SheetPreviewGroupVM,
-    │             DuplicationFeuillesVM
+    │             DuplicationFeuillesVM, RenommageVM
     ├── helpers/  UIResourceLoader, RelayCommand, DarkMode, wpf_runtime,
     │             webview (WebView2 monté depuis Python)
     ├── OpenArchiPanel   l'hôte du WebView2, et rien d'autre
@@ -413,7 +415,10 @@ avec des triplets `(id, colonne_gauche, nom)`.
 **Outils à rail** : les 6 outils de `Duplicate.panel` / `Rename.panel` et Matériaux héritent de
 `RailWindow` (socle) et ne déclarent que de la donnée — `ONGLETS`, `SUIVANTS`,
 `RUN`, `RADIOS`. Contrat côté VM : `Mode` (chaîne) + `set_mode()` + un attribut
-par onglet. La page Sélection est partagée
+par onglet — fourni par `RailMainVM` (socle) pour les 6 outils Duplicate/Rename.
+Les 3 renommages partagent `RenommageVM` et `planifier`/`appliquer` de
+`core.rename_service`. Une propriété notifiante s'écrit
+`Nom = champ('Nom', apres='_recalculer')`, jamais à la main. La page Sélection est partagée
 (`lib/ui/GUI/pages/SelectionPage.xaml`) ; un outil peut la surcharger en
 déposant un `SelectionPage.xaml` dans son propre `GUI/Views/pages/`.
 
