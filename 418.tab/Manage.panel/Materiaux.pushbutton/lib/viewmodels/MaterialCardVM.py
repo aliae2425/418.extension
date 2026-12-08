@@ -2,17 +2,16 @@
 from __future__ import unicode_literals
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.BaseViewModel import BaseViewModel, champ
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.BaseViewModel import BaseViewModel, champ
 
 try:
     from lib.views import hatch_image
 except Exception:
-    try:
-        from views import hatch_image
-    except Exception:
-        hatch_image = None
+    from views import hatch_image
+
+_GRIS = (128, 128, 128)
 
 
 class Couche(object):
@@ -56,39 +55,21 @@ class Motif(object):
         # ligne, et une DrawingImage figée se partage sans risque.
         if not self._construite:
             self._construite = True
-            if hatch_image is not None:
-                self._image = hatch_image.vignette([self.fond, self.premier])
+            self._image = hatch_image.vignette([self.fond, self.premier])
         return self._image
 
 
-def _hex(rgb):
-    return u'#%02X%02X%02X' % tuple(rgb or (128, 128, 128))
-
-
 def _case(nom):
-    """Fabrique UNE case cochable notifiante, nommée `nom`.
+    """Case cochable `nom` qui prévient la page qui la pilote (cf. `brancher`).
 
-    Un onglet = une case = une sélection indépendante. WPF a besoin d'une
-    vraie propriété par case (pas d'indexeur), et `SelectionPageVM` reçoit
-    son nom via `prop` — d'où trois propriétés jumelles plutôt qu'un
-    dictionnaire. La fabrique évite d'en écrire trois fois le corps.
+    Un onglet = une case = une sélection indépendante : WPF a besoin d'une
+    vraie propriété par case, et `SelectionPageVM` reçoit son nom via `prop`.
     """
-    interne = '_' + nom
-
-    def _lire(self):
-        return getattr(self, interne)
-
-    def _ecrire(self, value):
-        value = bool(value)
-        if value == getattr(self, interne):
-            return
-        setattr(self, interne, value)
-        self.notify_property(nom)
+    def _prevenir(self):
         rappel = self._on_toggle.get(nom)
         if rappel is not None:
             rappel(self)
-
-    return property(_lire, _ecrire)
+    return champ(nom, apres=_prevenir, coerce=bool)
 
 
 class MaterialCardVM(BaseViewModel):
@@ -121,13 +102,13 @@ class MaterialCardVM(BaseViewModel):
         self._nouveau_nom = u''
         self._classe = classe or u'Sans classe'
         self._apparence = apparence or u'Aucune'
-        self._apparence_couleur = _hex(couleur)
+        self._apparence_couleur = hatch_image.hex_de_rgb(couleur, _GRIS)
         self._coupe = motif_coupe or Motif()
         self._surface = motif_surface or Motif()
         self._IsSelected = bool(is_selected)
         self._IsSelectedRenommer = False
         self._IsSelectedRemplacer = False
-        self._est_cible = False
+        self._EstCible = False
         # Nom de case -> rappel de SA page. Posé par `brancher`.
         self._on_toggle = {}
         self._usages = usages
@@ -196,7 +177,7 @@ class MaterialCardVM(BaseViewModel):
         self.Nom = nom
         self._classe = classe or u'Sans classe'
         self._apparence = apparence or u'Aucune'
-        self._apparence_couleur = _hex(couleur)
+        self._apparence_couleur = hatch_image.hex_de_rgb(couleur, _GRIS)
         self._coupe = motif_coupe or Motif()
         self._surface = motif_surface or Motif()
         for propriete in ('Classe', 'Apparence', 'ApparenceCouleur',
@@ -247,15 +228,6 @@ class MaterialCardVM(BaseViewModel):
     def MotifSurfaceImage(self):
         return self._surface.image()
 
-    @property
-    def EstCible(self):
-        """Matériau désigné comme cible du remplacement. Exclusif — c'est
-        `RemplacerPageVM.Cible` qui éteint le précédent."""
-        return self._est_cible
-
-    @EstCible.setter
-    def EstCible(self, value):
-        value = bool(value)
-        if value != self._est_cible:
-            self._est_cible = value
-            self.notify_property('EstCible')
+    # Matériau désigné comme cible du remplacement. Exclusif — c'est
+    # `RemplacerPageVM.Cible` qui éteint le précédent.
+    EstCible = champ('EstCible', coerce=bool)

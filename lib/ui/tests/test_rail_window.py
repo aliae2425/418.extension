@@ -13,7 +13,7 @@ if _LIB not in sys.path:
 _EXT = os.path.dirname(_LIB)
 
 from core.AppPaths import AppPaths
-from ui.base.RailWindow import RailWindow
+from ui.base.RailWindow import RailWindow, DuplicationFeuillesWindow
 
 # Les outils à rail du dépôt. Aucun ne porte plus sa propre coquille : ils
 # doivent tous retomber sur celle du socle.
@@ -39,7 +39,10 @@ def _charger_vue(bouton):
 
     Purge `lib` LUI-MÊME et pas seulement `lib.*` : sans ça le paquet reste
     lié au dossier du premier bouton et les suivants relisent ses ONGLETS.
+    Un bouton sans vue à lui utilise celle du socle.
     """
+    if not os.path.exists(os.path.join(bouton, 'lib', 'views', 'MainWindowView.py')):
+        return DuplicationFeuillesWindow
     sys.path.insert(0, bouton)
     try:
         for nom in [m for m in list(sys.modules)

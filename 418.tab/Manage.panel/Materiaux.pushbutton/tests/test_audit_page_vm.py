@@ -262,7 +262,7 @@ class TestScoreEtAnneau(unittest.TestCase):
         vm = AuditPageVM([_carte(1, u'Béton', apparence=u'Concrete',
                                  usages=FakeUsages(types=1, instances=1))])
         segment = vm.Segments[0]
-        self.assertEqual(segment.Couleur, donut_image.hexa(segment.Rgb))
+        self.assertEqual(segment.Couleur, donut_image.hex_de_rgb(segment.Rgb))
         self.assertEqual(segment.Rgb, donut_image.couleur('sains'))
 
     def test_modele_vide_note_zero_sans_lever(self):

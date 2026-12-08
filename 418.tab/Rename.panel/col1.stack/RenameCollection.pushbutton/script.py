@@ -17,7 +17,6 @@ except Exception:
 
 from lib.viewmodels.MainViewModel import MainViewModel
 from lib.views.MainWindowView import MainWindowView
-from lib.services.RenameCollectionService import RenameCollectionService
 from core.selection import (get_selected_collections, all_sheet_collections,
                             sheets_of_collection)
 
@@ -39,7 +38,7 @@ if __name__ == '__main__':
 
     ids_courants = [j.Id for j in (get_selected_collections(uidoc) if uidoc is not None else [])]
 
-    vm = MainViewModel(service=RenameCollectionService(doc))
+    vm = MainViewModel(doc=doc)
     vm.charger(descripteurs, ids_courants, arbre)
 
     view = MainWindowView(vm)

@@ -10,9 +10,9 @@ from __future__ import unicode_literals
 # s'importe donc hors Revit, et `valeurs_modifiees()` se teste tel quel.
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.BaseViewModel import BaseViewModel, champ
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.BaseViewModel import BaseViewModel, champ
 
 try:
     from ui.helpers.RelayCommand import RelayCommand
@@ -31,11 +31,10 @@ except Exception:
 
 try:
     from lib.views import hatch_image
+    from lib.views.hatch_image import hex_de_rgb
 except Exception:
-    try:
-        from views import hatch_image
-    except Exception:
-        hatch_image = None
+    from views import hatch_image
+    from views.hatch_image import hex_de_rgb
 
 # Taille d'une tuile d'aperçu, en pixels. Assez large pour qu'un motif de
 # brique montre son appareillage — la vignette de card (64×28) n'en donne
@@ -82,10 +81,6 @@ def _libelles_attributs():
 LIBELLES_ATTRIBUTS = _libelles_attributs()
 
 
-def hex_de_rgb(couleur):
-    return u'#%02X%02X%02X' % tuple(couleur or (0, 0, 0))
-
-
 def rgb_de_hex(texte, defaut=(0, 0, 0)):
     """« #B0413E » -> (176, 65, 62). `defaut` sur saisie incomplète.
 
@@ -100,30 +95,6 @@ def rgb_de_hex(texte, defaut=(0, 0, 0)):
         return tuple(int(brut[i:i + 2], 16) for i in (0, 2, 4))
     except ValueError:
         return defaut
-
-
-def _champ(nom, coerce=None):
-    """Fabrique une propriété notifiante qui prévient la face parente.
-
-    Même geste que `_case` dans MaterialCardVM : WPF exige une vraie propriété
-    par champ, et il y en a une dizaine ici dont le corps est identique.
-    `coerce` normalise ce que WPF envoie — un Slider écrit des `double`.
-    """
-    interne = '_' + nom
-
-    def _lire(self):
-        return getattr(self, interne)
-
-    def _ecrire(self, valeur):
-        if coerce is not None:
-            valeur = coerce(valeur)
-        if valeur == getattr(self, interne):
-            return
-        setattr(self, interne, valeur)
-        self.notify_property(nom)
-        self._au_changement()
-
-    return property(_lire, _ecrire)
 
 
 def _entier(valeur):
@@ -158,8 +129,8 @@ class EmplacementVM(BaseViewModel):
     ressemblent par le nom, il faut les voir côte à côte.
     """
 
-    Motif = _champ('Motif')
-    Couleur = _champ('Couleur')
+    Motif = champ('Motif', apres='_au_changement')
+    Couleur = champ('Couleur', apres='_au_changement')
 
     def __init__(self, face, couche, motif, couleur, motifs, au_changement):
         super(EmplacementVM, self).__init__()
@@ -288,8 +259,7 @@ class FaceVM(BaseViewModel):
         self._apercu = [
             Tuile(u'1:%d' % echelle,
                   hatch_image.vignette(couches, LARGEUR_TUILE, HAUTEUR_TUILE,
-                                       echelle_vue=echelle)
-                  if hatch_image is not None else None)
+                                       echelle_vue=echelle))
             for echelle in hatch.ECHELLES_APERCU]
         self.notify_property('Apercu')
 
@@ -312,13 +282,14 @@ class EditeurVM(BaseViewModel):
     matériau, y compris les champs auxquels l'utilisateur n'a pas touché.
     """
 
-    Nom = _champ('Nom')
-    Classe = _champ('Classe')
-    Couleur = _champ('Couleur')
-    Apparence = _champ('Apparence')
-    Transparence = _champ('Transparence', coerce=_entier)
-    Brillance = _champ('Brillance', coerce=_entier)
-    Lissage = _champ('Lissage', coerce=_entier)
+    Nom = champ('Nom', apres='_au_changement')
+    Classe = champ('Classe', apres='_au_changement')
+    Couleur = champ('Couleur', apres='_au_changement')
+    Apparence = champ('Apparence', apres='_au_changement')
+    Transparence = champ('Transparence', apres='_au_changement', coerce=_entier)
+    Brillance = champ('Brillance', apres='_au_changement', coerce=_entier)
+    Lissage = champ('Lissage', apres='_au_changement', coerce=_entier)
+    Statut = champ('Statut', coerce=lambda valeur: valeur or u'')
 
     def __init__(self, nom=u'', classe=u'', couleur=None, transparence=0,
                  brillance=0, lissage=0, apparence=None, choisis=None,
@@ -333,7 +304,7 @@ class EditeurVM(BaseViewModel):
         self._Lissage = _entier(lissage)
         self._Apparence = apparence
         self.Apparences = list(apparences or [])
-        self._statut = u''
+        self._Statut = u''
         self._service = service
         self._materiau = materiau
         self._carte = carte
@@ -363,17 +334,6 @@ class EditeurVM(BaseViewModel):
     @property
     def Titre(self):
         return u'Éditer le matériau'
-
-    @property
-    def Statut(self):
-        return self._statut
-
-    @Statut.setter
-    def Statut(self, valeur):
-        valeur = valeur or u''
-        if valeur != self._statut:
-            self._statut = valeur
-            self.notify_property('Statut')
 
     def _au_changement(self):
         """Un champ a bougé : le message de refus qui traînait n'a plus cours."""

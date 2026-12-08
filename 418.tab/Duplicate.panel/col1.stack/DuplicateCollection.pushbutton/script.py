@@ -15,7 +15,7 @@ except Exception:
     doc = None
 
 from lib.viewmodels.MainViewModel import MainViewModel
-from lib.views.MainWindowView import MainWindowView
+from ui.base.RailWindow import DuplicationFeuillesWindow
 from lib.services.DuplicationJeuxService import DuplicationJeuxService
 from core.selection import (get_selected_collections, all_sheet_collections,
                             sheets_of_collection)
@@ -33,8 +33,8 @@ if __name__ == '__main__':
     ids_courants = [j.Id for j in (get_selected_collections(uidoc) if uidoc is not None else [])]
 
     service = DuplicationJeuxService(doc)
-    vm = MainViewModel(doc=doc, uidoc=uidoc, service=service)
+    vm = MainViewModel(service=service)
     vm.charger(descripteurs, ids_courants, feuilles_par_jeu)
 
-    view = MainWindowView(vm, jeux_par_id)
+    view = DuplicationFeuillesWindow(vm, jeux_par_id)
     view.show()

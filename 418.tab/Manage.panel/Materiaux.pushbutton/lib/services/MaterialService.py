@@ -476,9 +476,8 @@ class MaterialService(object):
     def _affecter_nom(materiau, nom):
         """Affecte le nom, en suffixant `*` sur collision (noms uniques).
 
-        ponytail: 3e copie de cette boucle (RenameViewsService,
-        RenameSheetsService). À remonter dans core.rename_service le jour
-        où un 4e outil renomme des éléments Revit.
+        ponytail: copie de `core.rename_service.affecter`, qui ne dit pas si
+        le nom est passé. À fusionner le jour où un autre outil en a besoin.
         """
         candidat = nom
         for _ in range(5):

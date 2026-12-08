@@ -15,7 +15,7 @@ except Exception:
     doc = None
 
 from lib.viewmodels.MainViewModel import MainViewModel
-from lib.views.MainWindowView import MainWindowView
+from ui.base.RailWindow import DuplicationFeuillesWindow
 from core.duplication_feuilles import DuplicationSheetsService
 from core.selection import get_selected_sheets, all_sheets
 
@@ -30,8 +30,8 @@ if __name__ == '__main__':
     ids_courants = [s.Id for s in (get_selected_sheets(uidoc) if uidoc is not None else [])]
 
     service = DuplicationSheetsService(doc)
-    vm = MainViewModel(doc=doc, uidoc=uidoc, service=service)
+    vm = MainViewModel(service=service)
     vm.charger(descripteurs, ids_courants)
 
-    view = MainWindowView(vm, sheets_par_id)
+    view = DuplicationFeuillesWindow(vm, sheets_par_id)
     view.show()

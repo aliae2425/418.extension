@@ -33,7 +33,7 @@ class TestChargementSelectionVues(unittest.TestCase):
         ]
 
     def _vm(self, ids_courants):
-        vm = MainViewModel(doc=None, uidoc=None, service=None)
+        vm = MainViewModel()
         vm.charger(self.descripteurs, ids_courants)
         return vm
 
@@ -60,12 +60,12 @@ class TestChargementSelectionVues(unittest.TestCase):
         vm = self._vm([])
         vm.SelectionVM.FilteredItems[0].IsSelected = True
         vm.SelectionVM.FilteredItems[2].IsSelected = True
-        self.assertEqual(sorted(vm.SelectedViewIds), [1, 3])
+        self.assertEqual(sorted(vm.SelectedIds), [1, 3])
 
     def test_decoche_retire_de_la_selection(self):
         vm = self._vm([1, 2])
         vm.SelectionVM.FilteredItems[0].IsSelected = False
-        self.assertEqual(vm.SelectedViewIds, [2])
+        self.assertEqual(vm.SelectedIds, [2])
 
     def test_recherche_porte_sur_le_type_et_sur_le_nom(self):
         vm = self._vm([])

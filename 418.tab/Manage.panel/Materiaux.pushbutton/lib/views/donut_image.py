@@ -24,6 +24,11 @@ except Exception:
     SolidColorBrush = SweepDirection = None
 
 try:
+    from lib.views.hatch_image import geler, hex_de_rgb
+except Exception:
+    from views.hatch_image import geler, hex_de_rgb
+
+try:
     from ui.helpers.DarkMode import is_dark
 except Exception:
     try:
@@ -56,11 +61,6 @@ def couleur(role):
         return sombre if is_dark() else clair
     except Exception:
         return clair
-
-
-def hexa(rgb):
-    """RGB -> '#RRGGBB', pour les pastilles de légende (bindées en Background)."""
-    return u'#%02X%02X%02X' % tuple(rgb)
 
 
 def arcs(portions):
@@ -108,7 +108,7 @@ def torus(segments):
     for (depart, balayage), rgb in zip(positions, non_nuls):
         groupe.Children.Add(GeometryDrawing(
             None, _plume(rgb), _arc(centre, depart, balayage)))
-    return _geler(DrawingImage(groupe))
+    return geler(DrawingImage(groupe))
 
 
 def _plume(rgb):
@@ -144,12 +144,3 @@ def _arc(centre, depart, balayage):
     geometrie = PathGeometry()
     geometrie.Figures.Add(figure)
     return geometrie
-
-
-def _geler(image):
-    """Freeze : l'image est partagée par le binding, jamais modifiée après."""
-    try:
-        image.Freeze()
-    except Exception:
-        pass
-    return image

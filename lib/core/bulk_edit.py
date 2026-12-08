@@ -47,12 +47,3 @@ def toggle(items, prop):
         return
     apply(items, prop, not all(getattr(it, prop, False) for it in items))
 
-
-def select_all(items, prop=u'Selected'):
-    """Met `prop = True` sur tous les items."""
-    apply(items, prop, True)
-
-
-def deselect_all(items, prop=u'Selected'):
-    """Met `prop = False` sur tous les items."""
-    apply(items, prop, False)

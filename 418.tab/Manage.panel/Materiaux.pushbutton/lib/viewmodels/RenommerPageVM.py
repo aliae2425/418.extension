@@ -2,14 +2,18 @@
 from __future__ import unicode_literals
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.BaseViewModel import BaseViewModel, champ
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.BaseViewModel import BaseViewModel, champ
 
 try:
     from core.rename_service import RenameService
 except Exception:
     from lib.core.rename_service import RenameService
+
+
+def _texte(valeur):
+    return valeur or u''
 
 
 class RenommerPageVM(BaseViewModel):
@@ -30,9 +34,9 @@ class RenommerPageVM(BaseViewModel):
     « Rechercher/Remplacer » sur les feuilles et les vues, ici en mode regex
     d'office.
 
-    ponytail: 3e exemplaire du couple champs+aperçu (FindReplace_Sheets,
-    FindReplace - Views, ici). Candidat à monter dans lib/ui/base/ le jour
-    du refactor de coquille — les trois ne diffèrent que par l'élément visé.
+    Les outils Renommer (feuilles, vues, jeux) partagent `ui.base.
+    RenommageVM` ; cette page garde ses quatre champs parce que son aperçu
+    vit sur les cards, pas dans une liste à part.
     """
 
     def __init__(self, service=None, selection_vm=None, materiaux_par_id=None):
@@ -57,57 +61,11 @@ class RenommerPageVM(BaseViewModel):
 
     # -- Champs ------------------------------------------------------------
 
-    def _maj(self, nom, value):
-        """Affecte le champ et rafraîchit l'aperçu si la valeur a changé."""
-        value = value or u''
-        if value != getattr(self, '_' + nom):
-            setattr(self, '_' + nom, value)
-            self.notify_property(nom)
-            self._recalculer()
-
-    @property
-    def Rechercher(self):
-        return self._Rechercher
-
-    @Rechercher.setter
-    def Rechercher(self, value):
-        self._maj('Rechercher', value)
-
-    @property
-    def Remplacer(self):
-        return self._Remplacer
-
-    @Remplacer.setter
-    def Remplacer(self, value):
-        self._maj('Remplacer', value)
-
-    @property
-    def Prefixe(self):
-        return self._Prefixe
-
-    @Prefixe.setter
-    def Prefixe(self, value):
-        self._maj('Prefixe', value)
-
-    @property
-    def Suffixe(self):
-        return self._Suffixe
-
-    @Suffixe.setter
-    def Suffixe(self, value):
-        self._maj('Suffixe', value)
-
-    @property
-    def UseRegex(self):
-        return self._UseRegex
-
-    @UseRegex.setter
-    def UseRegex(self, value):
-        value = bool(value)
-        if value != self._UseRegex:
-            self._UseRegex = value
-            self.notify_property('UseRegex')
-            self._recalculer()
+    Rechercher = champ('Rechercher', apres='_recalculer', coerce=_texte)
+    Remplacer = champ('Remplacer', apres='_recalculer', coerce=_texte)
+    Prefixe = champ('Prefixe', apres='_recalculer', coerce=_texte)
+    Suffixe = champ('Suffixe', apres='_recalculer', coerce=_texte)
+    UseRegex = champ('UseRegex', apres='_recalculer', coerce=bool)
 
     # -- Aperçu ------------------------------------------------------------
 

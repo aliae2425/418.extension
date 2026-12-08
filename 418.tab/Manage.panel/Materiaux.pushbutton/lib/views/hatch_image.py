@@ -79,7 +79,7 @@ def vignette(couches, largeur=LARGEUR, hauteur=HAUTEUR, echelle_vue=None):
     # directement en repère écran plutôt que miroiter le groupe.
     if ScaleTransform is not None:
         groupe.Transform = ScaleTransform(1.0, -1.0, largeur / 2.0, hauteur / 2.0)
-    return _geler(DrawingImage(groupe))
+    return geler(DrawingImage(groupe))
 
 
 def _dessins(couche, largeur, hauteur, echelle_vue=None):
@@ -169,7 +169,12 @@ def _plume(rgb, tirets, phase=0.0):
     return plume
 
 
-def _geler(image):
+def hex_de_rgb(rgb, defaut=(0, 0, 0)):
+    """(r, v, b) -> '#RRGGBB', pour les couleurs bindées en Background."""
+    return u'#%02X%02X%02X' % tuple(rgb or defaut)
+
+
+def geler(image):
     """Freeze : l'image est partagée par le binding, jamais modifiée après."""
     try:
         image.Freeze()

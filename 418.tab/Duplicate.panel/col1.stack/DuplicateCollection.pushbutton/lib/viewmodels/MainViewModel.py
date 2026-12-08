@@ -2,14 +2,9 @@
 from __future__ import unicode_literals
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.RailMainVM import RailMainVM
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
-
-try:
-    from ui.base.SelectionPageVM import SelectionPageVM
-except Exception:
-    from lib.ui.base.SelectionPageVM import SelectionPageVM
+    from lib.ui.base.RailMainVM import RailMainVM
 
 try:
     from ui.base.DuplicationFeuillesVM import DuplicationFeuillesVM
@@ -53,60 +48,24 @@ class JeuxOptionsVM(DuplicationFeuillesVM):
         return lignes
 
 
-class MainViewModel(BaseViewModel):
-    """VM racine : sélection des jeux, page initiale, lancement."""
+class MainViewModel(RailMainVM):
+    """Dupliquer les jeux : mêmes pages que « Dupliquer feuilles »."""
 
-    def __init__(self, doc=None, uidoc=None, service=None):
-        super(MainViewModel, self).__init__()
-        self._doc = doc
-        self._uidoc = uidoc
-        self._service = service
-        self._mode = u'selection'
-        self._apercu_par_id = {}
-        self.SelectedIds = []
-        self.SelectionVM = None
-        self.OptionsVM = None
-
-    @property
-    def Titre(self):
-        return u'418 · Dupliquer les jeux de feuilles'
-
-    @property
-    def Mode(self):
-        return self._mode
-
-    def set_mode(self, mode):
-        if mode != self._mode:
-            self._mode = mode
-            self.notify_property('Mode')
+    TITRE = u'418 · Dupliquer les jeux de feuilles'
+    TITRE_SELECTION = u'Jeux à dupliquer'
+    EST_IDENTIFIANT = False
+    MODE_SUITE = u'params'
 
     def charger(self, descripteurs, ids_courants, feuilles_par_jeu):
         """`descripteurs` : (id, « 12 f. », nom), triés par nom ;
         `feuilles_par_jeu` : id -> [(numero, nom)…] pour l'aperçu."""
-        # Sélection Revit remise dans l'ordre de la liste, comme les feuilles.
-        selset = set(ids_courants or [])
-        ids_courants = [d[0] for d in descripteurs if d[0] in selset]
-        self._apercu_par_id = dict((jid, (nom, feuilles_par_jeu.get(jid, [])))
-                                   for (jid, _nb, nom) in descripteurs)
-        self.SelectionVM = SelectionPageVM.depuis_descripteurs(
-            descripteurs, ids_courants,
-            titre=u'Jeux à dupliquer', est_identifiant=False,
-            on_selection_changed=self._on_selection_changed)
         self.OptionsVM = JeuxOptionsVM()
-        self._on_selection_changed(ids_courants)
-        self.notify_property('SelectionVM')
-        self.notify_property('OptionsVM')
-        self.set_mode(u'params' if ids_courants else u'selection')
+        self._charger(descripteurs, ids_courants,
+                      dict((jid, (nom, feuilles_par_jeu.get(jid, [])))
+                           for (jid, _nb, nom) in descripteurs),
+                      self.OptionsVM)
 
-    def _on_selection_changed(self, ids):
-        self.SelectedIds = list(ids)
-        if self.OptionsVM is not None:
-            self.OptionsVM.set_source_items(
-                [self._apercu_par_id[i] for i in ids if i in self._apercu_par_id])
-
-    def lancer(self, jeux_par_id):
+    def _executer(self, jeux_par_id):
         """`jeux_par_id` : id -> (SheetCollection, [ViewSheet…])."""
-        if not self.SelectedIds or self._service is None:
-            return 0
-        jeux = [jeux_par_id[i] for i in self.SelectedIds if i in jeux_par_id]
-        return self._service.duplicate_collections(jeux, self.OptionsVM.build_options())
+        return self._service.duplicate_collections(
+            self._elements(jeux_par_id), self.OptionsVM.build_options())

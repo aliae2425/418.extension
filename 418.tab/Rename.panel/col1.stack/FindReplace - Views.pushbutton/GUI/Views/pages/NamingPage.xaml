@@ -80,10 +80,10 @@
                        FontWeight="SemiBold" FontSize="12"
                        VerticalAlignment="Top" Margin="0,5,10,0"/>
             <TextBox Grid.Row="1" Grid.Column="1"
-                     Text="{Binding ViewPrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     Text="{Binding VuePrefix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      Margin="4,0,4,0" VerticalAlignment="Top"/>
             <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Vertical" Margin="4,0,4,0">
-              <TextBox Text="{Binding ViewFind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+              <TextBox Text="{Binding VueFind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
               <TextBlock Text="{Binding RegexError}"
                          Foreground="#E05252" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0">
                 <TextBlock.Style>
@@ -99,10 +99,10 @@
               </TextBlock>
             </StackPanel>
             <TextBox Grid.Row="1" Grid.Column="3"
-                     Text="{Binding ViewReplace, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     Text="{Binding VueReplace, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      Margin="4,0,4,0" VerticalAlignment="Top"/>
             <TextBox Grid.Row="1" Grid.Column="4"
-                     Text="{Binding ViewSuffix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     Text="{Binding VueSuffix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      Margin="4,0,0,0" VerticalAlignment="Top"/>
           </Grid>
         </StackPanel>

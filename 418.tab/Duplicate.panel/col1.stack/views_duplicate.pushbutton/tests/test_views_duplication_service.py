@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from __future__ import unicode_literals
+import contextlib
 import os
 import sys
 import unittest
@@ -15,6 +16,15 @@ if _BUTTON not in sys.path:
 import lib.services.ViewsDuplicationService as vds_mod
 from lib.services.ViewsDuplicationService import ViewsDuplicationService
 from lib.services.ViewsDuplicationOptions import ViewsDuplicationOptions
+
+
+@contextlib.contextmanager
+def _sans_transaction(doc, nom):
+    yield
+
+
+def _service(doc):
+    return ViewsDuplicationService(doc, transaction=_sans_transaction)
 
 
 class FakeId(object):
@@ -84,7 +94,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         doc = FakeDoc()
         source = FakeView(doc, u'Plan1')
         opts = ViewsDuplicationOptions(count=1, prefixe=u'PFX_')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([source], opts)
         self.assertEqual(len(new_ids), 1)
         copie = doc.GetElement(new_ids[0])
@@ -94,7 +104,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         doc = FakeDoc()
         source = FakeView(doc, u'Plan1')
         opts = ViewsDuplicationOptions(count=3, suffixe=u'_{n}')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([source], opts)
         noms = [doc.GetElement(i).Name for i in new_ids]
         self.assertEqual(noms, [u'Plan1_1', u'Plan1_2', u'Plan1_3'])
@@ -104,7 +114,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         source = FakeView(doc, u'Plan1')
         # Cible identique pour chaque copie (pas de {n}) → collision → suffixes.
         opts = ViewsDuplicationOptions(count=3, prefixe=u'PFX_')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([source], opts)
         noms = [doc.GetElement(i).Name for i in new_ids]
         self.assertEqual(noms, [u'PFX_Plan1', u'PFX_Plan1 (2)', u'PFX_Plan1 (3)'])
@@ -116,7 +126,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         FakeView(doc, u'PFX_Plan1')
         source = FakeView(doc, u'Plan1')
         opts = ViewsDuplicationOptions(count=1, prefixe=u'PFX_')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([source], opts)
         copie = doc.GetElement(new_ids[0])
         self.assertEqual(copie.Name, u'PFX_Plan1 (2)')
@@ -125,7 +135,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         doc = FakeDoc()
         source = FakeView(doc, u'Plan1')
         opts = ViewsDuplicationOptions(count=1)  # aucun champ de nommage
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([source], opts)
         copie = doc.GetElement(new_ids[0])
         # target == nom_source ('Plan1') → pas de renommage → nom Revit par défaut.
@@ -136,7 +146,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         v1 = FakeView(doc, u'Plan1')
         v2 = FakeView(doc, u'Plan2')
         opts = ViewsDuplicationOptions(count=2, prefixe=u'C_', suffixe=u'_{n}')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([v1, v2], opts)
         self.assertEqual(len(new_ids), 4)
         noms = [doc.GetElement(i).Name for i in new_ids]
@@ -150,7 +160,7 @@ class TestViewsDuplicationServiceRenommage(unittest.TestCase):
         v1 = FakeView(doc, u'Plan1')
         v2 = FakeView(doc, u'Plan2')
         opts = ViewsDuplicationOptions(count=2, suffixe=u'_{n}_{i}')
-        new_ids = ViewsDuplicationService(doc).duplicate([v1, v2], opts)
+        new_ids = _service(doc).duplicate([v1, v2], opts)
         noms = [doc.GetElement(i).Name for i in new_ids]
         self.assertEqual(
             noms,
@@ -188,7 +198,7 @@ class TestViewsDuplicationServiceBranches(unittest.TestCase):
         doc = FakeDoc()
         sched = FakeSchedule(doc, u'Nomenclature1')
         opts = ViewsDuplicationOptions(count=2, prefixe=u'S_', suffixe=u'_{n}')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([sched], opts)
         self.assertEqual(len(new_ids), 2)  # ids capturés, non jetés
         noms = [doc.GetElement(i).Name for i in new_ids]
@@ -198,7 +208,7 @@ class TestViewsDuplicationServiceBranches(unittest.TestCase):
         doc = FakeDoc()
         legend = FakeView(doc, u'Legende1', view_type=u'Legend')
         opts = ViewsDuplicationOptions(count=1, prefixe=u'L_')
-        svc = ViewsDuplicationService(doc)
+        svc = _service(doc)
         new_ids = svc.duplicate([legend], opts)
         self.assertEqual(len(new_ids), 1)  # id capturé, non jeté
         copie = doc.GetElement(new_ids[0])

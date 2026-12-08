@@ -7,9 +7,9 @@ except Exception:
     SheetCollection = None
 
 try:
-    from core.duplication_feuilles import DuplicationSheetsService
+    from core.duplication_feuilles import DuplicationSheetsService, apply_unique
 except Exception:
-    from lib.core.duplication_feuilles import DuplicationSheetsService
+    from lib.core.duplication_feuilles import DuplicationSheetsService, apply_unique
 
 try:
     from core.transaction import revit_transaction
@@ -47,9 +47,9 @@ class DuplicationJeuxService(DuplicationSheetsService):
 
     def _creer_jeu(self, nom):
         """Crée le jeu `nom`, puis « nom (2) », « nom (3) »… si le nom est pris
-        — la règle de `_apply_unique`, appliquée à la création."""
+        — la règle de `apply_unique`, appliquée à la création."""
         cree = []
-        self._apply_unique(
+        apply_unique(
             lambda: None,
             lambda valeur: cree.append(SheetCollection.Create(self._doc, valeur)),
             nom)

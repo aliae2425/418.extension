@@ -7,9 +7,15 @@ from __future__ import unicode_literals
 # gauche.
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.BaseViewModel import BaseViewModel, champ
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.BaseViewModel import BaseViewModel, champ
+
+
+def _prevenir(item):
+    if item._on_toggle is not None:
+        item._on_toggle(item)
+
 
 class SelectionItemVM(BaseViewModel):
     """Une ligne de la liste de sélection.
@@ -26,7 +32,7 @@ class SelectionItemVM(BaseViewModel):
         self.Id = item_id
         self._colonne_gauche = colonne_gauche
         self._nom = nom
-        self._is_selected = bool(is_selected)
+        self._IsSelected = bool(is_selected)
         self._on_toggle = on_toggle
         self._est_identifiant = bool(est_identifiant)
 
@@ -42,15 +48,4 @@ class SelectionItemVM(BaseViewModel):
     def EstIdentifiant(self):
         return self._est_identifiant
 
-    @property
-    def IsSelected(self):
-        return self._is_selected
-
-    @IsSelected.setter
-    def IsSelected(self, value):
-        value = bool(value)
-        if value != self._is_selected:
-            self._is_selected = value
-            self.notify_property('IsSelected')
-            if self._on_toggle is not None:
-                self._on_toggle(self)
+    IsSelected = champ('IsSelected', apres=_prevenir, coerce=bool)

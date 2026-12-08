@@ -198,12 +198,8 @@ class TestPresets(unittest.TestCase):
             filter_getters=[lambda it: it.A],
             presets=self.PRESETS)
 
-    def test_sans_presets_pas_de_menu(self):
-        self.assertFalse(_vm().HasPresets)
-
     def test_le_libelle_neutre_ouvre_la_liste(self):
         c = self._vm_presets()
-        self.assertTrue(c.HasPresets)
         self.assertEqual(c.Presets,
                          [SelectionPageVM.PLACEHOLDER, u'Tout', u'Aucun',
                           u'Les A'])

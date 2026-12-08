@@ -319,7 +319,6 @@ class TestPicker(unittest.TestCase):
 
     def test_sans_selection_valider_echoue_et_ne_rend_rien(self):
         picker = MotifPickerVM(u'', self.motifs, None)
-        self.assertFalse(picker.PeutValider)
         self.assertFalse(picker.valider())
         self.assertIsNone(picker.Resultat)
 

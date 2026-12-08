@@ -223,20 +223,16 @@ class SelectionPageVM(BaseViewModel):
         return None
 
     def select_all(self):
-        self._en_lot(lambda: bulk_edit.select_all(self._all, self._prop))
+        self._en_lot(lambda: bulk_edit.apply(self._all, self._prop, True))
 
     def deselect_all(self):
-        self._en_lot(lambda: bulk_edit.deselect_all(self._all, self._prop))
+        self._en_lot(lambda: bulk_edit.apply(self._all, self._prop, False))
 
     # --- Sélections préfabriquées --------------------------------------------
     @property
     def Presets(self):
         """Items du menu, libellé neutre en tête."""
         return [self.PLACEHOLDER] + [libelle for (libelle, _) in self._presets]
-
-    @property
-    def HasPresets(self):
-        return bool(self._presets)
 
     @property
     def Preset(self):

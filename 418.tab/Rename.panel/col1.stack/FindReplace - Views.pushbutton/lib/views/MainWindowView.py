@@ -25,5 +25,5 @@ class MainWindowView(RailWindow):
     TAILLE = (640, 500)
     TAILLE_MINI = (480, 380)
 
-    def __init__(self, view_model, views_par_id):
-        super(MainWindowView, self).__init__(_BOUTON, view_model, cible=views_par_id)
+    def __init__(self, view_model):
+        super(MainWindowView, self).__init__(_BOUTON, view_model)

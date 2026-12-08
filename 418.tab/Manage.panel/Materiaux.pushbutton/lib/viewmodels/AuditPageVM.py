@@ -4,9 +4,9 @@ import re
 import unicodedata
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.BaseViewModel import BaseViewModel, champ
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.BaseViewModel import BaseViewModel, champ
 
 try:
     from lib.services.journal import log
@@ -85,7 +85,7 @@ class SegmentVM(BaseViewModel):
         self.Part = u'%d %%' % round(100.0 * self.Portion) if total else u'—'
         self.Detail = detail
         self.Rgb = donut_image.couleur(role) if donut_image else (128, 128, 128)
-        self.Couleur = (donut_image.hexa(self.Rgb) if donut_image
+        self.Couleur = (donut_image.hex_de_rgb(self.Rgb) if donut_image
                         else u'#808080')
 
 
@@ -123,21 +123,12 @@ class SectionVM(BaseViewModel):
         self.Materiaux = sum(groupe.Nombre for groupe in self.Groupes)
         self.Compteur = u'%d groupe%s · %d matériaux' % (
             self.Nombre, u's' if self.Nombre > 1 else u'', self.Materiaux)
-        self._deployee = bool(deployee)
+        self._EstDeployee = bool(deployee)
 
-    @property
-    def EstDeployee(self):
-        return self._deployee
-
-    @EstDeployee.setter
-    def EstDeployee(self, value):
-        """Pilotée par l'Expander (binding TwoWay) : l'état de pliage survit à
-        un aller-retour vers un autre onglet, la page n'étant montée qu'une
-        fois par RailWindow."""
-        value = bool(value)
-        if value != self._deployee:
-            self._deployee = value
-            self.notify_property('EstDeployee')
+    # Pilotée par l'Expander (binding TwoWay) : l'état de pliage survit à un
+    # aller-retour vers un autre onglet, la page n'étant montée qu'une fois
+    # par RailWindow.
+    EstDeployee = champ('EstDeployee', coerce=bool)
 
 
 class AuditPageVM(BaseViewModel):

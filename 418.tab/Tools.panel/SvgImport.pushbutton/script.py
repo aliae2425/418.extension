@@ -8,7 +8,7 @@ temporaire, et `Document.Import` fait entrer le tout en UN appel.
 
 Variante de `feat/svgImport`, qui créait un `DetailCurve` par segment : des
 milliers d'appels API, donc lent, et un résultat en miettes. Ici l'import est
-un objet unique, puis `DECOMPOSER` le fait éclater en éléments Revit natifs.
+un objet unique, puis une décomposition le fait éclater en éléments Revit natifs.
 
 Deux pièges de l'API rencontrés ici : Revit épingle les imports CAD à la
 création (il faut dépingler avant tout déplacement), et l'explosion n'existe
@@ -72,8 +72,7 @@ TOLERANCE_MM = 0.15
 # d'explosion : on sélectionne l'import et on POSTE la commande d'interface,
 # qui s'exécutera quand le script rendra la main. Donc ASYNCHRONE — impossible
 # d'en logguer le résultat, et une polyligne peut ressortir en autant de
-# lignes que de segments. Passer à False pour garder l'import en un bloc.
-DECOMPOSER = True
+# lignes que de segments.
 
 # Revit refuse de décomposer un import de plus de 10 000 éléments
 # (BuiltInFailures.ImportFailures.ImportTooManyElmentsToExplode). Le nombre de
@@ -331,7 +330,7 @@ if __name__ == '__main__':
     selection.Add(element_id)
     uidoc.Selection.SetElementIds(selection)
 
-    if DECOMPOSER and sommets > LIMITE_EXPLOSION:
+    if sommets > LIMITE_EXPLOSION:
         forms.alert(
             'Import réussi, mais trop lourd pour être décomposé : {0} sommets '
             'pour une limite Revit de {1} éléments.\n\nAugmenter '
@@ -341,7 +340,7 @@ if __name__ == '__main__':
             title='Importer SVG')
         print('[ImportSVG] Décomposition non tentée : {0} sommets > {1}.'
               .format(sommets, LIMITE_EXPLOSION))
-    elif DECOMPOSER:
+    else:
         try:
             commande = RevitCommandId.LookupPostableCommandId(
                 PostableCommand.ExplodeFull)
@@ -352,6 +351,3 @@ if __name__ == '__main__':
             print('[ImportSVG] Décomposition impossible ({0} : {1}). '
                   "L'import est sélectionné : Décomposer complètement "
                   'à la main.'.format(type(erreur).__name__, erreur))
-    else:
-        print("[ImportSVG] Import laissé en un bloc (DECOMPOSER = False). "
-              'Il est sélectionné si tu veux le décomposer à la main.')

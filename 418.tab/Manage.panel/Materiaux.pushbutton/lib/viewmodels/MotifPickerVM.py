@@ -88,10 +88,6 @@ class MotifPickerVM(BaseViewModel):
         self._selection = valeur
         self.notify_property('Selection')
 
-    @property
-    def PeutValider(self):
-        return self._selection is not None
-
     def valider(self):
         """Fige le choix. False si rien n'est sélectionné — la vue ne ferme
         pas."""

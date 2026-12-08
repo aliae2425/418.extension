@@ -53,6 +53,30 @@ except Exception:
         RenameService = None
 
 
+def apply_unique(get_current, set_value, target):
+    """Assigne `target` en gérant les collisions de noms/numéros.
+
+    Règle commune à la duplication de feuilles, de jeux et de vues.
+    No-op si `target` == valeur courante du nouvel élément. Sinon tente
+    `target`, puis `target (2)`, `target (3)`… (candidat toujours basé sur
+    le target original) jusqu'au premier succès. Garde-fou : abandonne
+    après ~999 essais (valeur courante conservée)."""
+    if target == get_current():
+        return
+    try:
+        set_value(target)
+        return
+    except Exception:
+        pass
+    for n in range(2, 1000):
+        candidate = u'{0} ({1})'.format(target, n)
+        try:
+            set_value(candidate)
+            return
+        except Exception:
+            continue
+
+
 class DuplicationOptions(object):
     """Options de duplication de feuilles. Contrat entre DuplicationFeuillesVM
     et DuplicationSheetsService. Tous les champs ont une valeur par défaut ;
@@ -146,28 +170,6 @@ class DuplicationSheetsService(object):
             new_name = prefixe + source.replace(rechercher, remplacer) + suffixe
         return sanitize_revit_name(new_name)
 
-    def _apply_unique(self, get_current, set_value, target):
-        """Assigne `target` en gérant les collisions de noms/numéros.
-
-        No-op si `target` == valeur courante du nouvel élément. Sinon tente
-        `target`, puis `target (2)`, `target (3)`… (candidat toujours basé sur
-        le target original) jusqu'au premier succès. Garde-fou : abandonne
-        après ~999 essais (valeur courante conservée)."""
-        if target == get_current():
-            return
-        try:
-            set_value(target)
-            return
-        except Exception:
-            pass
-        for n in range(2, 1000):
-            candidate = u'{0} ({1})'.format(target, n)
-            try:
-                set_value(candidate)
-                return
-            except Exception:
-                continue
-
     def duplicate(self, sheets, options):
         """Duplique chaque feuille de `sheets` (list de ViewSheet) selon
         `options` (DuplicationOptions), `options.count` fois chacune.
@@ -207,7 +209,7 @@ class DuplicationSheetsService(object):
         def _set(value):
             new_view.Name = value
 
-        self._apply_unique(_get, _set, new_name)
+        apply_unique(_get, _set, new_name)
 
     def update_sheet_name(self, sheet, new_sheet, options, index=1, rang=None):
         # type:(ViewSheet, ViewSheet, object, int) -> None
@@ -230,7 +232,7 @@ class DuplicationSheetsService(object):
         def _set(value):
             new_sheet.Name = value
 
-        self._apply_unique(_get, _set, new_name)
+        apply_unique(_get, _set, new_name)
 
     def update_sheet_number(self, sheet, new_sheet, options, index=1, rang=None):
         # type:(ViewSheet, ViewSheet, object, int) -> None
@@ -253,7 +255,7 @@ class DuplicationSheetsService(object):
         def _set(value):
             new_sheet.SheetNumber = value
 
-        self._apply_unique(_get, _set, new_name)
+        apply_unique(_get, _set, new_name)
 
     # ====================================================================
     # FONCTIONS DE DUPLICATION

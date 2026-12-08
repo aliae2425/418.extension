@@ -28,27 +28,8 @@ from System.Drawing import (GraphicsUnit, Graphics, Rectangle, Bitmap)
 import rpw
 from rpw import doc, uidoc, DB, UI
 
-
-def get_selected_elements():
-    """ Retourne les elements actuellement selectionnes. """
-    selection = uidoc.Selection
-    selection_ids = selection.GetElementIds()
-    if not selection_ids:
-        UI.TaskDialog.Show('CropImage', 'Aucun element selectionne.')
-        sys.exit(0)
-    elements = []
-    for element_id in selection_ids:
-        elements.append(doc.GetElement(element_id))
-    return elements
-
-
-def get_bbox_center_pt(bbox):
-    """ Retourne le centre XYZ de la BoundingBox (Z preserve pour rester
-    dans le plan du cadre, y compris en coupe/elevation). """
-    avg_x = (bbox.Min.X + bbox.Max.X) / 2
-    avg_y = (bbox.Min.Y + bbox.Max.Y) / 2
-    avg_z = (bbox.Min.Z + bbox.Max.Z) / 2
-    return DB.XYZ(avg_x, avg_y, avg_z)
+from core.selection import _selected_elements
+from core.transaction import revit_transaction
 
 
 def create_img_copy(img_path):
@@ -171,9 +152,10 @@ def crop_and_place(img_info, region):
     # Regenere avant de placer l'instance (sinon "internal error").
     doc.Regenerate()
 
-    # Instance centree exactement sur le centre du cadre.
+    # Instance centree exactement sur le centre du cadre (Z compris : reste
+    # dans le plan du cadre en coupe/elevation).
     placement = DB.ImagePlacementOptions(
-        get_bbox_center_pt(region_bbox), DB.BoxPlacement.Center)
+        region_bbox.Min.Add(region_bbox.Max).Divide(2), DB.BoxPlacement.Center)
     new_instance = DB.ImageInstance.Create(
         doc, view, new_img_type.Id, placement)
 
@@ -214,7 +196,10 @@ def mark_region_solved(region):
 img_element, img_type = None, None
 crop_elements = []
 
-elements = get_selected_elements()
+elements = _selected_elements(uidoc)
+if not elements:
+    UI.TaskDialog.Show('CropImage', 'Aucun element selectionne.')
+    sys.exit(0)
 print('=' * 50)
 print('[CropImage] {} element(s) selectionne(s)'.format(len(elements)))
 for element in elements:
@@ -268,21 +253,18 @@ else:
         )
     else:
         # Une seule transaction pour toutes les zones.
-        t = DB.Transaction(doc, 'Crop Image')
-        t.Start()
         try:
             placed = 0
-            for region in crop_elements:
-                instance = crop_and_place(img_info, region)
-                if instance is not None:
-                    # Zone conservee, stylisee "resolue" : sans fond + cadre vert.
-                    mark_region_solved(region)
-                    print('[CropImage] Zone {} stylisee (resolue).'.format(
-                        region.Id))
-                    placed += 1
+            with revit_transaction(doc, 'Crop Image'):
+                for region in crop_elements:
+                    instance = crop_and_place(img_info, region)
+                    if instance is not None:
+                        # Zone conservee, stylisee "resolue" : sans fond + cadre vert.
+                        mark_region_solved(region)
+                        print('[CropImage] Zone {} stylisee (resolue).'.format(
+                            region.Id))
+                        placed += 1
             # L'image d'origine est CONSERVEE (pas de suppression).
-
-            t.Commit()
             print('[CropImage] Termine : {} morceau(x) cree(s) sur {} zone(s).'
                   .format(placed, len(crop_elements)))
             if placed == 0:
@@ -291,7 +273,6 @@ else:
                     "sont bien situees sur l'image."
                 )
         except Exception:
-            t.RollBack()
             import traceback
             print('[CropImage] ECHEC :')
             print(traceback.format_exc())

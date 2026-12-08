@@ -13,7 +13,7 @@ _BUTTON = os.path.abspath(os.path.join(_HERE, '..'))
 if _BUTTON not in sys.path:
     sys.path.insert(0, _BUTTON)
 
-import lib.services.RenameCollectionService as module_service
+import core.rename_service as module_service
 from lib.viewmodels.MainViewModel import MainViewModel
 
 
@@ -39,7 +39,7 @@ def _sans_transaction(doc, nom):
     yield
 
 
-# Hors Revit, pas de Transaction : le service écrit directement sur les doubles.
+# Hors Revit, pas de Transaction : `appliquer` écrit directement sur les doubles.
 module_service.revit_transaction = _sans_transaction
 
 
@@ -59,7 +59,7 @@ def _arbre():
 class TestCascade(unittest.TestCase):
 
     def _vm(self, arbre, ids=(1,)):
-        vm = MainViewModel(service=module_service.RenameCollectionService(None))
+        vm = MainViewModel()
         vm.charger([(i, u'', arbre[i][0].Name) for i in sorted(arbre)], list(ids), arbre)
         return vm
 

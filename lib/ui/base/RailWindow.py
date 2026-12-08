@@ -357,3 +357,31 @@ class RailWindow(BaseWindow):
 
     def _apres_run(self, resultat):
         """Crochet post-action. Ne fait rien par défaut."""
+
+
+class DuplicationFeuillesWindow(RailWindow):
+    """« Dupliquer feuilles » et « Dupliquer jeu » : Sélection / Paramètres /
+    Nommage. Les deux outils ne diffèrent que par leur VM ; aucune page n'est
+    surchargée, tout vient du socle."""
+
+    ONGLETS = (
+        Onglet(u'selection', 'SelectionPage.xaml', 'SelectionVM',
+               icone=u'IconSelection', tooltip=u'Sélection'),
+        Onglet(u'params', 'DuplicationParamsPage.xaml', 'OptionsVM',
+               icone=u'IconParametres', tooltip=u'Paramètres'),
+        Onglet(u'options', 'DuplicationNommagePage.xaml', 'OptionsVM',
+               icone=u'IconRenommer', tooltip=u'Nommage'),
+    )
+    SUIVANTS = (
+        (u'selection', 'NextButton', u'params'),
+        (u'params', 'NextToNommageButton', u'options'),
+    )
+    RUN = (u'options', 'RunButton')
+    # Les radios d'option de duplication de vue vivent dans DuplicationParamsPage.
+    RADIOS = (u'params',
+              ('RadioDuplicate', 'RadioDetailing', 'RadioDependent'),
+              'OptionsVM', 'ViewDuplicateOption')
+
+    def __init__(self, view_model, cible):
+        super(DuplicationFeuillesWindow, self).__init__(
+            os.path.dirname(os.path.abspath(__file__)), view_model, cible=cible)

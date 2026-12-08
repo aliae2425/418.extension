@@ -2,9 +2,9 @@
 from __future__ import unicode_literals
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.BaseViewModel import BaseViewModel, champ
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.BaseViewModel import BaseViewModel, champ
 
 try:
     from core import text_filter
@@ -21,6 +21,12 @@ except Exception:
             pass
 
 
+def _prevenir(item):
+    """Rappel `on_toggle` d'une case cochable, s'il a été branché."""
+    if item._on_toggle is not None:
+        item._on_toggle(item)
+
+
 class CategorieVM(BaseViewModel):
     """Une catégorie cochable de la section de portée.
 
@@ -33,21 +39,10 @@ class CategorieVM(BaseViewModel):
         super(CategorieVM, self).__init__()
         self.Id = categorie_id
         self.Nom = nom
-        self._est_cochee = True
+        self._EstCochee = True
         self._on_toggle = on_toggle
 
-    @property
-    def EstCochee(self):
-        return self._est_cochee
-
-    @EstCochee.setter
-    def EstCochee(self, value):
-        value = bool(value)
-        if value != self._est_cochee:
-            self._est_cochee = value
-            self.notify_property('EstCochee')
-            if self._on_toggle is not None:
-                self._on_toggle(self)
+    EstCochee = champ('EstCochee', apres=_prevenir, coerce=bool)
 
 
 class RemplacerPageVM(BaseViewModel):

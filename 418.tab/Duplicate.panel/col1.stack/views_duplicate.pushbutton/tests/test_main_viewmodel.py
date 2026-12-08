@@ -42,7 +42,7 @@ class TestMainViewModel(unittest.TestCase):
                  (3, u'Niveau 10', u'FloorPlan')]
         vm = MainViewModel()
         vm.charger(descr, [3, 1, 2])
-        self.assertEqual(vm.SelectedViewIds, [1, 2, 3])
+        self.assertEqual(vm.SelectedIds, [1, 2, 3])
         self.assertEqual([g.NomOriginal for g in vm.OptionsVM.PreviewGroups],
                          [u'Niveau 1', u'Niveau 2', u'Niveau 10'])
 
@@ -50,21 +50,18 @@ class TestMainViewModel(unittest.TestCase):
         vm = MainViewModel()
         vm.charger(self.DESCR, [1])
         self.assertEqual(vm.Mode, u'options')
-        self.assertTrue(vm.IsOptions)
-        self.assertFalse(vm.IsSelection)
-        self.assertEqual(vm.SelectedViewIds, [1])
+        self.assertEqual(vm.SelectedIds, [1])
 
     def test_charger_sans_selection_ouvre_selection(self):
         vm = MainViewModel()
         vm.charger(self.DESCR, [])
         self.assertEqual(vm.Mode, u'selection')
-        self.assertTrue(vm.IsSelection)
 
     def test_toggle_dans_page_met_a_jour_etat_partage(self):
         vm = MainViewModel()
         vm.charger(self.DESCR, [])
         vm.SelectionVM.FilteredItems[1].IsSelected = True  # coche Section A (id 2)
-        self.assertEqual(vm.SelectedViewIds, [2])
+        self.assertEqual(vm.SelectedIds, [2])
 
     def test_set_mode(self):
         vm = MainViewModel()
@@ -81,11 +78,6 @@ class TestMainViewModel(unittest.TestCase):
         self.assertEqual(result, [10, 11])
         self.assertEqual(len(svc.appels), 1)
         self.assertIn(fake_view, svc.appels[0][0])
-
-    def test_lancer_sans_service_retourne_liste_vide(self):
-        vm = MainViewModel(service=None)
-        vm.charger(self.DESCR, [1])
-        self.assertEqual(vm.lancer({1: object()}), [])
 
 
 if __name__ == '__main__':

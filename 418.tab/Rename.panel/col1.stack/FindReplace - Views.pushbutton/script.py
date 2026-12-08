@@ -16,18 +16,7 @@ except Exception:
 
 from lib.viewmodels.MainViewModel import MainViewModel
 from lib.views.MainWindowView import MainWindowView
-from lib.services.RenameViewsService import RenameViewsService
-from core.selection import get_selected_views, all_views
-
-
-def _type_label(view):
-    try:
-        return unicode(view.ViewType)
-    except Exception:
-        try:
-            return str(view.ViewType)
-        except Exception:
-            return u''
+from core.selection import get_selected_views, all_views, type_de_vue
 
 
 if __name__ == '__main__':
@@ -36,13 +25,12 @@ if __name__ == '__main__':
     descripteurs = []
     for v in vues:
         views_par_id[v.Id] = v
-        descripteurs.append((v.Id, v.Name, _type_label(v)))
+        descripteurs.append((v.Id, type_de_vue(v), v.Name))
 
     ids_courants = [v.Id for v in (get_selected_views(uidoc) if uidoc is not None else [])]
 
-    service = RenameViewsService(doc)
-    vm = MainViewModel(doc=doc, uidoc=uidoc, service=service)
-    vm.charger(descripteurs, ids_courants)
+    vm = MainViewModel(doc=doc)
+    vm.charger(descripteurs, ids_courants, views_par_id)
 
-    view = MainWindowView(vm, views_par_id)
+    view = MainWindowView(vm)
     view.show()

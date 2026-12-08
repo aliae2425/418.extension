@@ -2,77 +2,38 @@
 from __future__ import unicode_literals
 
 try:
-    from ui.base.BaseViewModel import BaseViewModel
+    from ui.base.RailMainVM import RailMainVM
 except Exception:
-    from lib.ui.base.BaseViewModel import BaseViewModel
+    from lib.ui.base.RailMainVM import RailMainVM
 
 try:
-    from ui.base.SelectionPageVM import SelectionPageVM
+    from ui.base.RenommageVM import RenommageVM
 except Exception:
-    from lib.ui.base.SelectionPageVM import SelectionPageVM
+    from lib.ui.base.RenommageVM import RenommageVM
 
 try:
-    from lib.viewmodels.NamingPageVM import NamingPageVM
+    from core.rename_service import appliquer
 except Exception:
-    from viewmodels.NamingPageVM import NamingPageVM
+    from lib.core.rename_service import appliquer
 
 
-class MainViewModel(BaseViewModel):
-    """VM racine : sélection des jeux, navigation Sélection/Nommage, et appel
-    au service avec le plan affiché en aperçu."""
+class MainViewModel(RailMainVM):
+    """Renommer les jeux de feuilles, en cascade : Sélection -> Nommage."""
 
-    def __init__(self, service=None):
+    TITRE = u'418 · Renommer les jeux de feuilles'
+    TITRE_SELECTION = u'Jeux à renommer'
+    EST_IDENTIFIANT = False
+    MODE_SUITE = u'nommage'
+
+    def __init__(self, doc=None):
         super(MainViewModel, self).__init__()
-        self._service = service
-        self._mode = u'selection'
-        self._arbre = {}
-        self.SelectedIds = []
-        self.SelectionVM = None
-        self.NamingVM = None
-
-    @property
-    def Titre(self):
-        return u'418 · Renommer les jeux de feuilles'
-
-    @property
-    def Mode(self):
-        return self._mode
-
-    @staticmethod
-    def decide_initial_mode(has_selection):
-        return u'nommage' if has_selection else u'selection'
-
-    def set_mode(self, mode):
-        if mode != self._mode:
-            self._mode = mode
-            self.notify_property('Mode')
+        self._doc = doc
 
     def charger(self, descripteurs, ids_courants, arbre):
         """`arbre` : {id_jeu: (jeu, [(feuille, [vues])])}."""
-        # Réordonne la sélection Revit sur `descripteurs` (tri naturel par nom).
-        selset = set(ids_courants or [])
-        ids_courants = [d[0] for d in descripteurs if d[0] in selset]
-        self._arbre = arbre
-        self.SelectedIds = list(ids_courants)
-        self.SelectionVM = SelectionPageVM.depuis_descripteurs(
-            descripteurs, ids_courants,
-            titre=u'Jeux à renommer', est_identifiant=False,
-            on_selection_changed=self._on_selection_changed)
-        self.NamingVM = NamingPageVM()
-        self.NamingVM.set_source(self._jeux(ids_courants))
-        self.notify_property('SelectionVM')
-        self.notify_property('NamingVM')
-        self.set_mode(self.decide_initial_mode(bool(ids_courants)))
+        self.NamingVM = RenommageVM(jeu=True)
+        self._charger(descripteurs, ids_courants, arbre, self.NamingVM)
 
-    def _jeux(self, ids):
-        return [self._arbre[i] for i in ids if i in self._arbre]
-
-    def _on_selection_changed(self, ids):
-        self.SelectedIds = list(ids)
-        if self.NamingVM is not None:
-            self.NamingVM.set_source(self._jeux(ids))
-
-    def lancer(self, _cible=None):
-        if not self.SelectedIds or self._service is None:
-            return 0
-        return self._service.appliquer(self.NamingVM.plan())
+    def _executer(self, _cible):
+        return appliquer(self._doc, self.NamingVM.plan(),
+                         u'Renommer les jeux de feuilles')

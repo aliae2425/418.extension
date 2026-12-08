@@ -26,22 +26,18 @@ class TestMainViewModel(unittest.TestCase):
         vm = MainViewModel()
         vm.charger(self.DESCR, [1])
         self.assertEqual(vm.Mode, u'params')
-        self.assertTrue(vm.IsParams)
-        self.assertFalse(vm.IsSelection)
-        self.assertFalse(vm.IsOptions)
-        self.assertEqual(vm.SelectedSheetIds, [1])
+        self.assertEqual(vm.SelectedIds, [1])
 
     def test_charger_sans_selection_ouvre_selection(self):
         vm = MainViewModel()
         vm.charger(self.DESCR, [])
         self.assertEqual(vm.Mode, u'selection')
-        self.assertTrue(vm.IsSelection)
 
     def test_toggle_dans_page_met_a_jour_etat_partage(self):
         vm = MainViewModel()
         vm.charger(self.DESCR, [])
         vm.SelectionVM.FilteredItems[1].IsSelected = True  # coche A102 (id 2)
-        self.assertEqual(vm.SelectedSheetIds, [2])
+        self.assertEqual(vm.SelectedIds, [2])
 
     def test_selection_revit_desordonnee_est_remise_dans_l_ordre(self):
         """La sélection Revit arrive en vrac : l'aperçu ET l'ordre de
@@ -49,7 +45,7 @@ class TestMainViewModel(unittest.TestCase):
         descr = [(1, u'A101', u'RDC'), (2, u'A102', u'R+1'), (3, u'A103', u'R+2')]
         vm = MainViewModel()
         vm.charger(descr, [3, 1, 2])
-        self.assertEqual(vm.SelectedSheetIds, [1, 2, 3])
+        self.assertEqual(vm.SelectedIds, [1, 2, 3])
         self.assertEqual([g.NumeroGenere for g in vm.OptionsVM.PreviewGroups],
                          [u'A101', u'A102', u'A103'])
 

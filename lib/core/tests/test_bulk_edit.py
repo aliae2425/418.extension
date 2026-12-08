@@ -183,78 +183,6 @@ class TestToggle(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# select_all
-# ---------------------------------------------------------------------------
-
-class TestSelectAll(unittest.TestCase):
-
-    def setUp(self):
-        self.svc = bulk_edit
-
-    def test_liste_vide_ne_leve_pas(self):
-        self.svc.select_all([])
-
-    def test_tous_mis_a_true(self):
-        items = [_Item(Selected=False), _Item(Selected=False), _Item(Selected=True)]
-        self.svc.select_all(items)
-        for it in items:
-            self.assertTrue(it.Selected)
-
-    def test_un_seul_item_mis_a_true(self):
-        item = _Item(Selected=False)
-        self.svc.select_all([item])
-        self.assertTrue(item.Selected)
-
-    def test_deja_tous_true_reste_stable(self):
-        items = [_Item(Selected=True), _Item(Selected=True)]
-        self.svc.select_all(items)
-        for it in items:
-            self.assertTrue(it.Selected)
-
-    def test_prop_custom(self):
-        items = [_Item(Visible=False), _Item(Visible=False)]
-        self.svc.select_all(items, prop=u'Visible')
-        for it in items:
-            self.assertTrue(it.Visible)
-
-
-# ---------------------------------------------------------------------------
-# deselect_all
-# ---------------------------------------------------------------------------
-
-class TestDeselectAll(unittest.TestCase):
-
-    def setUp(self):
-        self.svc = bulk_edit
-
-    def test_liste_vide_ne_leve_pas(self):
-        self.svc.deselect_all([])
-
-    def test_tous_mis_a_false(self):
-        items = [_Item(Selected=True), _Item(Selected=True), _Item(Selected=False)]
-        self.svc.deselect_all(items)
-        for it in items:
-            self.assertFalse(it.Selected)
-
-    def test_un_seul_item_mis_a_false(self):
-        item = _Item(Selected=True)
-        self.svc.deselect_all([item])
-        self.assertFalse(item.Selected)
-
-    def test_deja_tous_false_reste_stable(self):
-        items = [_Item(Selected=False), _Item(Selected=False)]
-        self.svc.deselect_all(items)
-        for it in items:
-            self.assertFalse(it.Selected)
-
-    def test_prop_custom(self):
-        items = [_Item(Visible=True), _Item(Visible=True)]
-        self.svc.deselect_all(items, prop=u'Visible')
-        for it in items:
-            self.assertFalse(it.Visible)
-
-
-# ---------------------------------------------------------------------------
 # Cas d'intégration légers (enchaînements réalistes)
 # ---------------------------------------------------------------------------
 
@@ -264,14 +192,14 @@ class TestIntegration(unittest.TestCase):
     def setUp(self):
         self.svc = bulk_edit
 
-    def test_select_all_puis_get_selected_retourne_tout(self):
+    def test_apply_true_puis_get_selected_retourne_tout(self):
         items = [_Item(Selected=False), _Item(Selected=False), _Item(Selected=False)]
-        self.svc.select_all(items)
+        self.svc.apply(items, u'Selected', True)
         self.assertEqual(self.svc.get_selected(items), items)
 
-    def test_deselect_all_puis_get_selected_retourne_rien(self):
+    def test_apply_false_puis_get_selected_retourne_rien(self):
         items = [_Item(Selected=True), _Item(Selected=True)]
-        self.svc.deselect_all(items)
+        self.svc.apply(items, u'Selected', False)
         self.assertEqual(self.svc.get_selected(items), [])
 
     def test_toggle_sur_selection_partielle_puis_get_selected_retourne_tout(self):

@@ -64,6 +64,14 @@ def _is_duplicable_view(view):
     return not getattr(view, 'IsTemplate', False)
 
 
+def type_de_vue(view):
+    """Type de la vue en texte (« FloorPlan »…), u'' si illisible."""
+    try:
+        return u'%s' % view.ViewType
+    except Exception:
+        return u''
+
+
 def all_views(doc):
     """Toutes les vues duplicables du document (hors feuilles et templates),
     triées par nom en ordre naturel croissant."""
