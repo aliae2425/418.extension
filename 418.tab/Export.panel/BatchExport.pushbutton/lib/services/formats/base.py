@@ -19,22 +19,10 @@ class FormatExporterService(object):
 
     SETUP_KEY = None
 
-    def __init__(self, namespace='batch_export', config=None):
-        # `config` injecté = on partage la MÊME UserConfig (socle) que le reste
-        # de l'app -> les setups persistent dans data/<namespace>.json. Sans
-        # injection, le service crée sa propre instance : même fichier, donc
-        # mêmes valeurs, mais une lecture de plus par accès.
-        if config is not None:
-            self._cfg = config
-        else:
-            try:
-                from core.UserConfig import UserConfig
-            except Exception:
-                try:
-                    from lib.core.UserConfig import UserConfig
-                except Exception:
-                    UserConfig = None  # type: ignore
-            self._cfg = UserConfig(namespace) if UserConfig is not None else None
+    def __init__(self, config):
+        # `config` : la UserConfig du VM, injectée (None toléré) -> les setups
+        # persistent dans data/batch_export.json.
+        self._cfg = config
 
     # ------------------------------------------------------------------
     # Setups disponibles

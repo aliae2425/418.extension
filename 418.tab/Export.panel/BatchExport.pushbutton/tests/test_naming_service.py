@@ -92,42 +92,25 @@ class TestNamingServiceResolution(unittest.TestCase):
         self.service = NamingService(doc=None, config=FakeConfig())
 
     def test_resolution_pattern_simple(self):
-        rows = [{'Name': 'X', 'Prefix': 'a-', 'Suffix': '-b'}]
         elem = FakeElement({'X': '42'})
-        self.assertEqual(self.service.resolve_for_element(elem, rows), 'a-42-b')
+        self.assertEqual(self.service.resolve_for_element(elem, 'a-{X}-b'), 'a-42-b')
 
     def test_date_annee_quatre_chiffres(self):
-        rows = [{'Name': 'Date: Année', 'Prefix': '', 'Suffix': ''}]
         elem = FakeElement({})
-        result = self.service.resolve_for_element(elem, rows)
+        result = self.service.resolve_for_element(elem, '{Date: Année}')
         self.assertRegexpMatches(result, r'^\d{4}$') if hasattr(
             self, 'assertRegexpMatches') else self.assertTrue(
             re.match(r'^\d{4}$', result))
 
     def test_valeur_dotnet_invalide_nettoyee(self):
-        rows = [{'Name': 'X', 'Prefix': 'a-', 'Suffix': '-b'}]
         elem = FakeElement({
             'X': '<Autodesk.Revit.DB.WallType object at 0x00000123456789AB>'
         })
-        result = self.service.resolve_for_element(elem, rows)
+        result = self.service.resolve_for_element(elem, 'a-{X}-b')
         self.assertNotIn('Autodesk.Revit.DB', result)
         self.assertNotIn('object at', result)
         # Valeur nettoyée -> vide, donc uniquement prefix+suffix restent.
         self.assertEqual(result, 'a--b')
-
-    def test_build_pattern(self):
-        rows = [
-            {'Name': 'Numero_Feuille', 'Prefix': '', 'Suffix': '-'},
-            {'Name': 'date_day', 'Prefix': '', 'Suffix': ''},
-        ]
-        self.assertEqual(
-            self.service.build_pattern(rows),
-            '{Numero_Feuille}-{date_day}')
-
-    def test_row_sans_name_ignoree(self):
-        rows = [{'Name': '', 'Prefix': 'x', 'Suffix': 'y'}]
-        elem = FakeElement({})
-        self.assertEqual(self.service.resolve_for_element(elem, rows), '')
 
 
 class TestNamingServiceJetons(unittest.TestCase):
@@ -181,14 +164,6 @@ class TestNamingServiceJetons(unittest.TestCase):
     def test_elem_none_jetons_param_donnent_vide_mais_date_fonctionne(self):
         result = self.service.resolve_for_element(None, '{numero}_{date_jour}')
         self.assertTrue(re.match(r'^_\d{2}$', result))
-
-    def test_pattern_liste_rows_toujours_supporte(self):
-        """Compat : `pattern` peut toujours être une liste de rows (ancien
-        système) -- convertie en chaîne à jetons puis résolue."""
-        rows = [{'Name': 'Date: Année', 'Prefix': '', 'Suffix': ''}]
-        elem = FakeElement({})
-        result = self.service.resolve_for_element(elem, rows)
-        self.assertTrue(re.match(r'^\d{4}$', result))
 
     def test_available_tokens_contient_les_jetons_generiques(self):
         tokens = [t['token'] for t in self.service.available_tokens()]
@@ -341,66 +316,34 @@ class TestNamingServicePersistence(unittest.TestCase):
         self.config = FakeConfig()
         self.service = NamingService(doc=None, config=self.config)
 
-    def test_round_trip_save_load_sheet(self):
-        rows = [{'Name': 'Numero_Feuille', 'Prefix': '', 'Suffix': '-'}]
-        pattern = self.service.build_pattern(rows)
-        self.service.save('sheet', pattern, rows)
-
-        loaded_pattern, loaded_rows = self.service.load('sheet')
-        self.assertEqual(loaded_pattern, pattern)
-        self.assertEqual(loaded_rows, rows)
-
-    def test_round_trip_save_load_set(self):
-        rows = [
-            {'Name': 'Date: Jour', 'Prefix': '', 'Suffix': '_'},
-            {'Name': 'Date: Mois', 'Prefix': '', 'Suffix': ''},
-        ]
-        pattern = self.service.build_pattern(rows)
-        self.service.save('set', pattern, rows)
-
-        loaded_pattern, loaded_rows = self.service.load('set')
-        self.assertEqual(loaded_pattern, pattern)
-        self.assertEqual(loaded_rows, rows)
+    def test_round_trip_save_load(self):
+        for kind in ('sheet', 'set'):
+            pattern = '{numero}_{nom}_{param:Phase}'
+            self.assertTrue(self.service.save(kind, pattern))
+            self.assertEqual(self.service.load(kind), pattern)
 
     def test_kind_inconnu_ne_leve_pas(self):
-        self.assertFalse(self.service.save('bogus', 'p', []))
-        pattern, rows = self.service.load('bogus')
-        self.assertEqual(pattern, '')
-        self.assertEqual(rows, [])
+        self.assertFalse(self.service.save('bogus', 'p'))
+        self.assertEqual(self.service.load('bogus'), '')
 
     def test_config_none_reste_utilisable(self):
-        # config=None : le service instancie un UserConfig réel (persistance
-        # propre via fichier JSON, indépendante de pyRevit). Le service doit
-        # rester utilisable sans lever, quel que soit l'environnement.
+        # config=None : rien n'est lu ni écrit, mais le service ne lève pas.
         service = NamingService(doc=None, config=None)
         try:
-            rows = [{'Name': 'X', 'Prefix': '', 'Suffix': ''}]
-            service.save('sheet', service.build_pattern(rows), rows)
-            service.load('sheet')
+            service.save('sheet', '{numero}')
+            self.assertEqual(service.load('date'),
+                             '{date_jour}.{date_mois}.{date_annee}')
         except Exception as e:
             self.fail('NamingService(config=None) a leve: {!r}'.format(e))
 
-    def test_round_trip_save_load_motif_chaine_sans_rows(self):
-        """Motif à jetons enregistré sans rows : `load` rend le même pattern
-        et une liste de rows vide."""
-        pattern = '{numero}_{nom}_{param:Phase}'
-        self.service.save('sheet', pattern)
-
-        loaded_pattern, loaded_rows = self.service.load('sheet')
-        self.assertEqual(loaded_pattern, pattern)
-        self.assertEqual(loaded_rows, [])
-
-
     def test_date_defaut_jour_mois_annee(self):
-        self.assertEqual(('{date_jour}.{date_mois}.{date_annee}', []),
+        self.assertEqual('{date_jour}.{date_mois}.{date_annee}',
                          self.service.load('date'))
 
-    def test_date_aller_retour_sans_rows(self):
+    def test_date_aller_retour(self):
         self.assertTrue(self.service.save('date', '{date}'))
         self.assertEqual('{date}', self.config.get('pattern_date'))
-        self.assertEqual(('{date}', []), self.service.load('date'))
-        # Aucune clé rows parasite pour la date.
-        self.assertNotIn('pattern_date_rows', self.config._store)
+        self.assertEqual('{date}', self.service.load('date'))
 
 
 if __name__ == '__main__':

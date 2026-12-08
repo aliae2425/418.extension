@@ -36,7 +36,7 @@ class FakeConfig(object):
 
 class TestDestinationServiceSanitize(unittest.TestCase):
     def setUp(self):
-        self.service = DestinationService(doc=None, config=FakeConfig())
+        self.service = DestinationService(config=FakeConfig())
 
     def test_sanitize_retire_caracteres_interdits(self):
         result = self.service.sanitize('a/b:c*?"<>|')
@@ -63,7 +63,7 @@ class TestDestinationServiceFlagsRobustes(unittest.TestCase):
         cfg = FakeConfig()
         cfg.set('create_subfolders', raw_sub)
         cfg.set('separate_format_folders', raw_sep)
-        return DestinationService(doc=None, config=cfg)
+        return DestinationService(config=cfg)
 
     def test_valeurs_vraies_diverses(self):
         for v in (u'1', 1, True, u'"1"', u'true', u'True', u'YES', u' 1 '):
@@ -78,14 +78,14 @@ class TestDestinationServiceFlagsRobustes(unittest.TestCase):
             self.assertFalse(svc.get_separate_formats(), 'sep pour %r' % (v,))
 
     def test_absent_par_defaut_faux(self):
-        svc = DestinationService(doc=None, config=FakeConfig())
+        svc = DestinationService(config=FakeConfig())
         self.assertFalse(svc.get_create_subfolders())
         self.assertFalse(svc.get_separate_formats())
 
 
 class TestDestinationServiceUniquePath(unittest.TestCase):
     def setUp(self):
-        self.service = DestinationService(doc=None, config=FakeConfig())
+        self.service = DestinationService(config=FakeConfig())
         self.tmpdir = tempfile.mkdtemp(prefix='destservice_')
 
     def tearDown(self):
@@ -120,7 +120,7 @@ class TestDestinationServiceUniquePath(unittest.TestCase):
 class TestDestinationServiceFolder(unittest.TestCase):
     def setUp(self):
         self.config = FakeConfig()
-        self.service = DestinationService(doc=None, config=self.config)
+        self.service = DestinationService(config=self.config)
 
     def test_get_fallback_documents_exports(self):
         result = self.service.get()

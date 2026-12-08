@@ -27,8 +27,7 @@ class TestReportHtml(unittest.TestCase):
         t = ThemeResult(cle=u'cad', libelle=u'Imports / Liens CAD',
                         issues=[AuditIssue(u'plan.dwg', CRITIQUE,
                                            emplacement=u'Vue : Plan RDC',
-                                           type_=u'Import explosé')],
-                        analyses=20)
+                                           type_=u'Import explosé')])
         return AuditResult(themes=[t], score=72,
                            top_critiques=[t.issues[0]],
                            meta={'fichier': u'Test.rvt',

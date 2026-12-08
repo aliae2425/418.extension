@@ -39,16 +39,6 @@ def _niveau(score):
     return u'critique'
 
 
-def _verdict(score):
-    if score >= 85:
-        return u'Bon — modèle sain'
-    if score >= 60:
-        return u'Correct — à consolider'
-    if score >= 35:
-        return u'Fragile — points à traiter'
-    return u'Critique — intervention requise'
-
-
 def _pt(r, deg):
     a = math.radians(deg - 90.0)  # -90 : le 0° démarre en haut
     return _CX + r * math.cos(a), _CY + r * math.sin(a)
@@ -100,19 +90,12 @@ class DonutSegment(object):
 
 class ScoreVM(BaseViewModel):
     def __init__(self, audit_result):
-        try:
-            super(ScoreVM, self).__init__()
-        except Exception:
-            pass
+        super(ScoreVM, self).__init__()
         self._r = audit_result
 
     @property
     def Score(self):
         return self._r.score
-
-    @property
-    def Verdict(self):
-        return _verdict(self._r.score)
 
     @property
     def Niveau(self):

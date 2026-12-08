@@ -40,7 +40,7 @@ class TestSeverity(unittest.TestCase):
 class TestThemeResult(unittest.TestCase):
     def test_compte_et_pire_gravite(self):
         issues = [AuditIssue(u'a', A_REVOIR), AuditIssue(u'b', CRITIQUE)]
-        tr = ThemeResult(cle=u'cad', libelle=u'CAD', issues=issues, analyses=20)
+        tr = ThemeResult(cle=u'cad', libelle=u'CAD', issues=issues)
         self.assertEqual(tr.compte, 2)
         self.assertEqual(tr.pire_gravite, CRITIQUE)
 

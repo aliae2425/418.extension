@@ -24,7 +24,7 @@ class TestPdfExporterServiceBuildOptionsHorsRevit(unittest.TestCase):
     (aucune exception) et renvoyer None, quel que soit setup_name."""
 
     def setUp(self):
-        self.service = PdfExporterService()
+        self.service = PdfExporterService(None)
 
     def test_build_options_sans_doc_renvoie_none(self):
         self.assertIsNone(self.service.build_options(None))
@@ -43,7 +43,7 @@ class TestPdfExporterServiceBuildOptionsHorsRevit(unittest.TestCase):
 
 class TestPdfExporterServiceFindRevitSetupElementHorsRevit(unittest.TestCase):
     def setUp(self):
-        self.service = PdfExporterService()
+        self.service = PdfExporterService(None)
 
     def test_find_revit_setup_element_sans_db_renvoie_none(self):
         self.assertIsNone(self.service._find_revit_setup_element(None, 'MonSetup'))

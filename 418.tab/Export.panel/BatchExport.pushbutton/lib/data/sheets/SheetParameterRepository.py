@@ -8,24 +8,12 @@ except Exception:
     DB = None  # type: ignore
 
 class SheetParameterRepository(object):
-    def __init__(self, config_store=None):
+    def __init__(self, config_store):
         self._config = config_store
-
-    def _get_cfg(self):
-        if self._config is not None:
-            return self._config
-        try:
-            try:
-                from core.UserConfig import UserConfig
-            except Exception:
-                from lib.core.UserConfig import UserConfig
-            return UserConfig('batch_export')
-        except Exception:
-            return None
 
     def filter_param_names(self, param_names):
         """Filtre les noms selon règles et configuration utilisateur."""
-        cfg = self._get_cfg()
+        cfg = self._config
         try:
             excluded_list = cfg.get('excluded_sheet_params', []) if cfg is not None else []
         except Exception:

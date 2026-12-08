@@ -96,7 +96,7 @@ class PdfExporterService(FormatExporterService):
         except Exception:
             options = None
 
-        name = setup_name or self.get_saved_setup()
+        name = setup_name
         if not name:
             return options
 

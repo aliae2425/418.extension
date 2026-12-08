@@ -18,7 +18,6 @@ from lib.models import AuditIssue
 from lib.models import ThemeResult
 from lib.services import ScoreService
 from lib.services.checks.WarningsCheck import gravite_pour
-from lib.services.checks.ViewsSheetsCheck import est_nom_par_defaut
 from lib.services.checks.NamingCheck import NamingCheck
 
 
@@ -47,16 +46,9 @@ class TestReglesInjectees(unittest.TestCase):
         r = AuditRules(data={u'avertissements': {u'mots_critiques': [u'overlap']}})
         self.assertEqual(gravite_pour(u'walls overlap', r), CRITIQUE)
 
-    def test_nom_defaut_regex_custom(self):
-        self.assertFalse(est_nom_par_defaut(u'ZoneA'))
-        r = AuditRules(data={u'vues_feuilles': {u'nom_defaut_regex': u'^Zone'}})
-        self.assertTrue(est_nom_par_defaut(u'ZoneA', r))
-
-    def test_naming_patterns_custom(self):
-        r = AuditRules(data={u'nommage': {u'vue_regex': u'^ZZ_',
-                                          u'famille_regex': u'^FF_'}})
-        chk = NamingCheck(r)
-        self.assertEqual(chk._patterns(), (u'^ZZ_', u'^FF_'))
+    def test_check_garde_les_regles_injectees(self):
+        r = AuditRules(data={u'nommage': {u'vue_regex': u'^ZZ_'}})
+        self.assertIs(NamingCheck(r)._rules, r)
 
 
 if __name__ == '__main__':

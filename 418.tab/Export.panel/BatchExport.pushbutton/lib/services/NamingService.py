@@ -1,37 +1,17 @@
 # -*- coding: utf-8 -*-
 # Service de nommage : résolution de patterns contre un élément Revit + persistance.
 #
-# Consolide la logique historiquement répartie entre :
-#   - lib/data/naming/NamingResolver.py   (résolution valeur/pattern)
-#   - lib/data/naming/NamingPatternStore.py (persistance pattern + rows)
-#
-# Objectif : un service unique, testable hors Revit, sans dépendance UI.
-#
-# Évolution "tokens" (voir docstring de classe) : le pattern canonique est
-# désormais une CHAÎNE avec jetons `{...}` (ex. "{numero}_{nom}"), en
-# extension du système historique par `rows` (liste de dicts
-# Name/Prefix/Suffix). L'ancien système `rows` reste supporté en entrée
-# (compat) : `resolve_for_element` accepte toujours une liste, et
-# `build_pattern(rows)` continue de produire une chaîne `{Name}` à partir de
-# rows, réutilisable telle quelle par le nouveau résolveur de jetons.
+# Le motif est une CHAÎNE à jetons `{...}` (ex. "{numero}_{nom}") : voir la
+# docstring de classe. Testable hors Revit, sans dépendance UI.
 
 from __future__ import unicode_literals
 
-import json
 import re
 
 try:
     from Autodesk.Revit import DB  # type: ignore
 except Exception:
     DB = None  # type: ignore
-
-try:
-    from core.UserConfig import UserConfig  # type: ignore
-except Exception:
-    try:
-        from lib.core.UserConfig import UserConfig  # type: ignore
-    except Exception:
-        UserConfig = None  # type: ignore
 
 try:
     from core.journal import journal  # type: ignore
@@ -87,9 +67,7 @@ _SIMPLE_TOKENS = (
 class NamingService(object):
     """Résout des patterns de nommage et persiste les patterns utilisateur.
 
-    Deux notations de pattern sont acceptées par `resolve_for_element` :
-
-    1. CHAÎNE À JETONS (canonique) : ``"{numero}_{nom}_{param:Phase}"``.
+    Le pattern est une CHAÎNE À JETONS : ``"{numero}_{nom}_{param:Phase}"``.
        Chaque `{...}` est remplacé par sa valeur résolue. Jetons spéciaux
        (insensibles à la casse), résolus avant tout fallback paramètre :
 
@@ -122,32 +100,21 @@ class NamingService(object):
        introuvable résout en chaîne vide (jamais de `{...}` brut dans le
        résultat).
 
-    2. ROWS (historique, compat) : liste de dicts
-       ``[{"Name": "Numero_Feuille", "Prefix": "", "Suffix": "-"}, ...]``.
-       Si `pattern` est une liste, elle est d'abord convertie en chaîne via
-       `build_pattern`, puis résolue comme ci-dessus -- donc les anciens
-       noms de paramètres (ex. 'Date: Jour') continuent de fonctionner via
-       le fallback paramètre.
-
     Noms système historiques toujours reconnus via le fallback paramètre :
         'Date: Jour', 'Date: Mois', 'Date: Année'
     """
 
     _PATTERN_KEY = {'sheet': 'pattern_sheet', 'set': 'pattern_set', 'date': 'pattern_date'}
-    _ROWS_KEY = {'sheet': 'pattern_sheet_rows', 'set': 'pattern_set_rows'}
-    # 'date' : format de la date du cartouche (pas de rows, motif seul).
+    # 'date' : format de la date du cartouche.
     _DEFAUT = {'date': '{date_jour}.{date_mois}.{date_annee}'}
 
-    def __init__(self, doc=None, config=None, namespace='batch_export'):
+    def __init__(self, doc, config):
+        # `config` : la UserConfig du VM, injectée (None toléré : rien n'est lu
+        # ni écrit).
         self._doc = doc
         self._project_params_cache = None
         self._project_info_elem_cache = None
-        if config is not None:
-            self._cfg = config
-        elif UserConfig is not None:
-            self._cfg = UserConfig(namespace)
-        else:
-            self._cfg = None
+        self._cfg = config
 
     # ------------------------------------------------------------------
     # Résolution
@@ -156,17 +123,12 @@ class NamingService(object):
     def resolve_for_element(self, elem, pattern):
         """Résout `pattern` contre `elem`.
 
-        `pattern` peut être :
-          - une chaîne à jetons `{...}` (nouveau système, canonique) ;
-          - une liste de rows Name/Prefix/Suffix (ancien système, compat) --
-            convertie via `build_pattern` puis résolue comme une chaîne.
+        `pattern` est une chaîne à jetons `{...}`.
 
         Une valeur de jeton introuvable/invalide résout en chaîne vide.
         Ne lève jamais : retourne '' en cas d'échec inattendu.
         """
         try:
-            if isinstance(pattern, (list, tuple)):
-                pattern = self.build_pattern(pattern)
             pattern = pattern or ''
             if not isinstance(pattern, (str, type(u''))):
                 pattern = str(pattern)
@@ -245,23 +207,6 @@ class NamingService(object):
         except Exception:
             return ''
         return ''
-
-    def build_pattern(self, rows):
-        """Construit un template lisible : Prefix + {Name} + Suffix concaténés.
-
-        Conservé pour compat avec l'ancien système `rows` : produit une
-        chaîne à jetons `{Name}` que `resolve_for_element` sait résoudre via
-        son fallback "nom de paramètre".
-        """
-        parts = []
-        for row in rows or []:
-            name = (row.get('Name', '') or '').strip()
-            if not name:
-                continue
-            prefix = row.get('Prefix', '') or ''
-            suffix = row.get('Suffix', '') or ''
-            parts.append(prefix + '{' + name + '}' + suffix)
-        return ''.join(parts)
 
     # ------------------------------------------------------------------
     # Jetons spéciaux : extraction élément / collection / projet
@@ -363,67 +308,31 @@ class NamingService(object):
     # Persistance (via UserConfig, namespace 'batch_export')
     # ------------------------------------------------------------------
 
-    def save(self, kind, pattern, rows=None):
-        """Persiste `pattern` (chaîne canonique) pour kind ('sheet', 'set'
-        ou 'date' -- ce dernier sans rows).
-
-        `rows` est accepté pour compat de signature avec l'ancien appelant
-        (`save(kind, pattern, rows)`) mais n'est plus la source de vérité :
-        conservé uniquement en best-effort pour ne pas casser d'anciens
-        lecteurs de `*_rows`, jamais requis pour `load`.
-        """
-        if self._cfg is None:
-            return False
+    def save(self, kind, pattern):
+        """Persiste `pattern` (chaîne à jetons) pour kind ('sheet', 'set'
+        ou 'date')."""
         kpat = self._PATTERN_KEY.get(kind)
-        krows = self._ROWS_KEY.get(kind)
-        if not kpat:
+        if self._cfg is None or not kpat:
             return False
         try:
             self._cfg.set(kpat, pattern or '')
         except Exception:
             pass
-        if not krows:
-            return True
-        try:
-            # ensure_ascii=False : sous IronPython 2.7 l'encodeur ASCII de
-            # `json` lève sur tout accent (cf. MainViewModel._enregistrer_choix).
-            self._cfg.set(krows, json.dumps(rows or [], ensure_ascii=False))
-        except Exception:
-            pass
         return True
 
     def load(self, kind):
-        """Retourne (pattern_string, rows_list) pour kind ('sheet', 'set' ou
-        'date' ; ce dernier retombe sur `_DEFAUT` si vide, rows toujours []).
-
-        `pattern_string` est la valeur canonique (chaîne à jetons, ou ancien
-        template `{Name}` produit par `build_pattern`). `rows_list` est
-        conservé pour compat des appelants historiques (liste vide si le
-        pattern a été enregistré sans rows, ex. saisie directe d'une chaîne
-        à jetons dans l'UI)."""
+        """Motif enregistré pour kind ('sheet', 'set' ou 'date' ; ce dernier
+        retombe sur `_DEFAUT` si vide). '' si kind inconnu."""
         defaut = self._DEFAUT.get(kind, '')
-        if self._cfg is None:
-            return (defaut, [])
         kpat = self._PATTERN_KEY.get(kind)
-        krows = self._ROWS_KEY.get(kind)
         if not kpat:
-            return ('', [])
+            return ''
+        if self._cfg is None:
+            return defaut
         try:
-            pattern = self._cfg.get(kpat, '') or defaut
+            return self._cfg.get(kpat, '') or defaut
         except Exception:
-            pattern = defaut
-        if not krows:
-            return (pattern, [])
-        rows = []
-        try:
-            raw = self._cfg.get(krows, '')
-            if raw:
-                parsed = json.loads(raw)
-                if isinstance(parsed, list):
-                    rows = parsed
-        except Exception:
-            rows = []
-        return (pattern, rows)
+            return defaut
 
     # ------------------------------------------------------------------
     # Jetons disponibles (pour badges insérables côté UI)
@@ -539,8 +448,6 @@ class NamingService(object):
         valeur réelle ; laisse LITTÉRAL tout autre jeton (`{numero}`, `{nom}`,
         `{titre}`, `{date}`, ...). Ne lève jamais (repli : motif brut)."""
         try:
-            if isinstance(pattern, (list, tuple)):
-                pattern = self.build_pattern(pattern)
             pattern = pattern or ''
             if not isinstance(pattern, (str, type(u''))):
                 pattern = str(pattern)

@@ -23,8 +23,7 @@ from lib.viewmodels.NamingEditorViewModel import (
 
 class FakeNamingService(object):
     """Faux NamingService, mode jetons : `load` renvoie un pattern chaîne
-    fixe (contrat `(pattern, rows)`, rows toujours `[]` côté nouveau
-    système), `save` capture ses arguments, `available_tokens` réplique le
+    fixe, `save` capture ses arguments, `available_tokens` réplique le
     contrat du vrai service (cf. NamingService.available_tokens -> inclut
     désormais 'source')."""
 
@@ -33,7 +32,7 @@ class FakeNamingService(object):
         self.save_calls = []
 
     def load(self, kind):
-        return (self._pattern, [])
+        return self._pattern
 
     def save(self, kind, pattern, rows=None):
         self.save_calls.append((kind, pattern, rows))
@@ -253,7 +252,7 @@ class TestNamingEditorViewModelEnregistrer(unittest.TestCase):
     def test_enregistrer_service_qui_leve_ne_leve_pas_et_retourne_false(self):
         class ServiceQuiLeve(object):
             def load(self, kind):
-                return (u'', [])
+                return u''
 
             def save(self, kind, pattern, rows=None):
                 raise RuntimeError('boom')
@@ -277,7 +276,7 @@ class TestNamingEditorViewModelModeDate(unittest.TestCase):
                 return True
 
         self.cfg = _Cfg()
-        self.vm = NamingEditorViewModel('date', naming_service=NamingService(config=self.cfg))
+        self.vm = NamingEditorViewModel('date', naming_service=NamingService(None, self.cfg))
 
     def test_titre_et_motif_par_defaut(self):
         self.assertEqual(u'Format de la date du cartouche', self.vm.Titre)

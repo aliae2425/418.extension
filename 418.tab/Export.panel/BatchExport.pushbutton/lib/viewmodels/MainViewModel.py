@@ -246,21 +246,12 @@ class MainViewModel(BaseViewModel):
             self._destination_service = destination_service
         else:
             try:
-                self._destination_service = DestinationService(doc, config=self._cfg) if DestinationService is not None else None
+                self._destination_service = DestinationService(config=self._cfg) if DestinationService is not None else None
             except Exception:
                 self._destination_service = None
 
-        # Services PDF/DWG (setups + options d'export). Contrairement aux
-        # autres services, PdfExporterService/DwgExporterService n'acceptent
-        # PAS de paramètre `config=`/`doc=` dans leur constructeur (signature
-        # figée : `__init__(self, namespace='batch_export')`). Ils créent
-        # donc leur propre instance UserConfig plutôt que de partager
-        # `self._cfg` -- pas d'injection possible par construction. Ce n'est
-        # toutefois pas un problème de partage de données : `UserConfig`
-        # (lib/core/UserConfig.py) ignore le `namespace` reçu et opère
-        # toujours sur la MÊME section pyRevit `uc.batch_export`, donc ces
-        # services persistent bien dans la même config que le reste du VM,
-        # simplement via une instance Python distincte.
+        # Services PDF/DWG (setups + options d'export) : construits UNE fois
+        # ici, puis passés à l'orchestrateur à chaque export.
         if pdf_service is not None:
             self._pdf_service = pdf_service
         else:
@@ -344,10 +335,6 @@ class MainViewModel(BaseViewModel):
         # `refresh_patterns_apercu()`.
         self._pattern_feuille_apercu = u''
         self._pattern_carnet_apercu = u''
-
-        # Cache CollectionId -> Titre, recalculé par `refresh_manuel()` --
-        # sert uniquement à peupler `ManualSheetVM.JeuNom`.
-        self._collections_titres = {}
 
         # Aperçu initial (avant tout refresh_manuel()) -- best-effort,
         # cf. refresh_patterns_apercu().
@@ -606,8 +593,7 @@ class MainViewModel(BaseViewModel):
         paramètres projet (`ProjectInfo`) via `SheetParameterRepository`
         (legacy), dédoublonnés en conservant l'ordre d'apparition
         (feuilles d'abord, puis projet). Injecte `self._cfg` (config
-        partagée du VM) au repository -- `SheetParameterRepository._get_cfg`
-        retourne alors directement cette instance au lieu d'en créer une.
+        partagée du VM) au repository.
 
         Ne lève jamais : retourne `[]` si `self._doc` est absent, si
         `SheetParameterRepository` n'a pas pu être importé, ou si la
@@ -647,9 +633,8 @@ class MainViewModel(BaseViewModel):
 
     def refresh_patterns_apercu(self):
         """(Re)calcule `PatternFeuilleApercu`/`PatternCarnetApercu` depuis
-        `_naming_service.load('sheet')`/`load('set')` (le motif brut
-        uniquement -- `[0]` du tuple `(pattern, rows)`, pour affichage dans
-        la page Réglages).
+        `_naming_service.load('sheet')`/`load('set')` (le motif brut, pour
+        affichage dans la page Réglages).
 
         Best-effort : ne lève jamais. Repli `u''` si `_naming_service` est
         absent ou si `load()` échoue."""
@@ -657,11 +642,11 @@ class MainViewModel(BaseViewModel):
         pattern_carnet = u''
         if self._naming_service is not None:
             try:
-                pattern_feuille = self._naming_service.load('sheet')[0] or u''
+                pattern_feuille = self._naming_service.load('sheet') or u''
             except Exception:
                 pattern_feuille = u''
             try:
-                pattern_carnet = self._naming_service.load('set')[0] or u''
+                pattern_carnet = self._naming_service.load('set') or u''
             except Exception:
                 pattern_carnet = u''
         self._pattern_feuille_apercu = pattern_feuille
@@ -683,7 +668,7 @@ class MainViewModel(BaseViewModel):
         """Date du jour selon le motif 'date'. Repli : motif par défaut,
         puis JJ.MM.AAAA si le service de nommage est absent ou échoue."""
         try:
-            motif = self._naming_service.load('date')[0] or _PATTERN_DATE_DEFAUT
+            motif = self._naming_service.load('date') or _PATTERN_DATE_DEFAUT
             valeur = self._naming_service.resolve_for_element(None, motif)
             if valeur:
                 return valeur
@@ -752,13 +737,13 @@ class MainViewModel(BaseViewModel):
     # ------------------------------------------------------------------
 
     def _charger_motif(self, genre):
-        """Motif de nommage `(pattern, rows)` d'un genre, ('', []) si échec."""
+        """Motif de nommage d'un genre, '' si échec."""
         if self._naming_service is None:
-            return u'', []
+            return u''
         try:
-            return self._naming_service.load(genre)
+            return self._naming_service.load(genre) or u''
         except Exception:
-            return u'', []
+            return u''
 
     def _resoudre_nom(self, elem, motif):
         """Nom projeté d'un élément selon `motif`, vide si non résolvable."""
@@ -793,16 +778,16 @@ class MainViewModel(BaseViewModel):
         ils viennent de `self._badges_jeux` (persisté par titre de jeu), et un
         jeu inconnu part donc tout éteint.
 
-        `naming_service` : `load('sheet')` -> `(pattern, rows)` ;
-        `resolve_for_element(elem, rows)` -> unicode.
+        `naming_service` : `load('sheet')` -> motif ;
+        `resolve_for_element(elem, motif)` -> unicode.
         """
         collections_out = []
 
-        _pattern, rows_sheet = self._charger_motif('sheet')
+        motif_feuille = self._charger_motif('sheet')
 
-        # Motif carnet ('set') hissé une fois (comme _pattern/rows_sheet pour
-        # les feuilles), résolu par collection pour l'aperçu du titre de carnet.
-        _set_pattern, set_rows = self._charger_motif('set')
+        # Motif carnet ('set') hissé une fois (comme pour les feuilles),
+        # résolu par collection pour l'aperçu du titre de carnet.
+        motif_carnet = self._charger_motif('set')
 
         raw_collections = []
         if self._sheet_service is not None:
@@ -829,8 +814,7 @@ class MainViewModel(BaseViewModel):
                 nom = _champ(sheet, 'Nom', u'')
                 sheet_elem = _champ(sheet, 'Elem')
 
-                nom_projete = self._resoudre_nom(sheet_elem,
-                                                 _pattern or rows_sheet)
+                nom_projete = self._resoudre_nom(sheet_elem, motif_feuille)
                 if not nom_projete:
                     nom_projete = u"{}{}".format(numero, nom)
 
@@ -847,7 +831,7 @@ class MainViewModel(BaseViewModel):
 
             # Aperçu du titre de carnet : motif `set` résolu contre l'élément
             # de collection + `.pdf` (extension du fichier produit à l'export).
-            resolved = self._resoudre_nom(coll_elem, _set_pattern or set_rows)
+            resolved = self._resoudre_nom(coll_elem, motif_carnet)
             carnet_apercu = (resolved + u'.pdf') if resolved else u''
 
             # Badges : uniquement ce que l'utilisateur a coché (persisté par
@@ -974,13 +958,10 @@ class MainViewModel(BaseViewModel):
         appelée par `refresh_par_jeu`, ré-appelée ici pour ne pas coupler
         les deux refresh). `NomProjete` est calculé en résolvant le pattern
         de nommage FEUILLE (chargé UNE SEULE FOIS via `_naming_service.load
-        ('sheet')`) contre chaque élément -- même stratégie de repli
-        `pattern or rows` que `refresh_par_jeu` (un pattern à jetons vide
-        avec des rows renseignées, ou l'inverse, doit tout de même piloter
-        la résolution ; cf. TestMainViewModelParJeuPatternJetons).
+        ('sheet')`) contre chaque élément, comme `refresh_par_jeu`.
 
         Contrat attendu pour `sheet_service` :
-          - `list_all_sheets()` -> liste de dicts `'Numero'`/`'Nom'`/
+          - `list_sheets(placeholders=False)` -> liste de dicts `'Numero'`/`'Nom'`/
             `'CollectionId'`/`'Elem'`.
           - `list_collections()` -> liste de dicts `'Titre'`/`'Id'` (déjà
             utilisée par `refresh_par_jeu`).
@@ -1000,14 +981,13 @@ class MainViewModel(BaseViewModel):
             titre = _champ(coll, 'Titre', u'')
             coll_id = _champ(coll, 'Id')
             collections_titres[coll_id] = titre or u''
-        self._collections_titres = collections_titres
 
-        _pattern, rows_sheet = self._charger_motif('sheet')
+        motif_feuille = self._charger_motif('sheet')
 
         raw_sheets = []
         if self._sheet_service is not None:
             try:
-                raw_sheets = self._sheet_service.list_all_sheets() or []
+                raw_sheets = self._sheet_service.list_sheets(placeholders=False) or []
             except Exception:
                 raw_sheets = []
 
@@ -1020,7 +1000,7 @@ class MainViewModel(BaseViewModel):
 
             jeu_nom = collections_titres.get(coll_id, u'') or u''
 
-            nom_projete = self._resoudre_nom(elem, _pattern or rows_sheet)
+            nom_projete = self._resoudre_nom(elem, motif_feuille)
 
             sheets_out.append(ManualSheetVM(
                 numero, nom, collection_id=coll_id, elem=elem,
@@ -1772,9 +1752,8 @@ class MainViewModel(BaseViewModel):
         """Retourne un `ExportOrchestrator` prêt à l'emploi, ou None si
         indisponible (StatusText renseigné, jamais d'exception).
 
-        La config partagée du VM est INJECTÉE : l'orchestrateur doit lire les
-        MÊMES flags de séparation et motifs de nommage que ceux persistés par
-        le VM/la modale (sinon il lit sa propre config '<absent>').
+        La config et les services PDF/DWG du VM sont INJECTÉS : l'orchestrateur
+        lit les MÊMES flags, motifs et setups que ceux persistés par le VM.
         """
         try:
             from services.ExportOrchestrator import ExportOrchestrator
@@ -1786,7 +1765,8 @@ class MainViewModel(BaseViewModel):
                 return None
 
         try:
-            orch = ExportOrchestrator(config=self._cfg)
+            orch = ExportOrchestrator(self._cfg, pdf=self._pdf_service,
+                                      dwg=self._dwg_service)
         except Exception:
             self.StatusText = u"Export indisponible (initialisation impossible)."
             return None
@@ -1913,22 +1893,25 @@ class MainViewModel(BaseViewModel):
             self._log(u'PLAN', u'Erreur calcul plan : {}'.format(_pe))
 
         progress_cb, log_cb = self._make_export_callbacks_with_log()
+        self._executer(lambda: orch.run(
+            self._doc,
+            flags,
+            progress_cb=progress_cb,
+            log_cb=log_cb,
+            destination=self.DestinationPath,
+            ordres=self._ordre_jeux,
+            exclusions=self._exclues_jeux,
+        ), u'PAR JEU')
 
+    def _executer(self, appel, libelle):
+        """Lance l'export `appel()`, chronomètre, puis affiche la modale de
+        fin s'il a abouti. `appel()` rend False si l'utilisateur a arrêté
+        l'export sur un fichier existant -> pas de modale, StatusText
+        conserve le message posé par log_cb. Ne lève jamais."""
         _t0 = time.time()
         _export_ok = False
         try:
-            # `run()` rend False si l'utilisateur a arrêté l'export sur un
-            # fichier existant -> pas de modale de fin, StatusText conserve
-            # le message posé par log_cb.
-            _export_ok = orch.run(
-                self._doc,
-                flags,
-                progress_cb=progress_cb,
-                log_cb=log_cb,
-                destination=self.DestinationPath,
-                ordres=self._ordre_jeux,
-                exclusions=self._exclues_jeux,
-            ) is not False
+            _export_ok = appel() is not False
         except Exception as exc:
             try:
                 msg = u"Erreur pendant l'export : {}".format(exc)
@@ -1938,8 +1921,8 @@ class MainViewModel(BaseViewModel):
             self._log(u'ERREUR', msg)
 
         self.DureeExport = _format_duree(time.time() - _t0)
-        self._log(u'EXPORT', u'--- Fin export PAR JEU ({}) ---'.format(
-            self.DureeExport))
+        self._log(u'EXPORT', u'--- Fin export {} ({}) ---'.format(
+            libelle, self.DureeExport))
         if _export_ok:
             self.StatusText = u''
             if callable(self._on_export_done_cb):
@@ -1992,34 +1975,12 @@ class MainViewModel(BaseViewModel):
                     s.Numero, s.Nom, s.JeuNom, s.ExportPdf, s.ExportDwg, elem_ok))
 
         progress_cb, log_cb = self._make_export_callbacks_with_log()
-
-        _t0 = time.time()
-        _export_ok = False
-        try:
-            # Cf. lancer_export() : False = arrêté sur un fichier existant.
-            _export_ok = orch.run_manual(
-                self._doc,
-                selection,
-                combine_pdf=self.CombinerPdf,
-                pdf_title=self.TitrePdfCombine,
-                progress_cb=progress_cb,
-                log_cb=log_cb,
-                destination=self.DestinationPath,
-            ) is not False
-        except Exception as exc:
-            try:
-                msg = u"Erreur pendant l'export : {}".format(exc)
-            except Exception:
-                msg = u"Erreur pendant l'export."
-            self.StatusText = msg
-            self._log(u'ERREUR', msg)
-
-        self.DureeExport = _format_duree(time.time() - _t0)
-        self._log(u'EXPORT', u'--- Fin export MANUEL ({}) ---'.format(self.DureeExport))
-        if _export_ok:
-            self.StatusText = u''
-            if callable(self._on_export_done_cb):
-                try:
-                    self._on_export_done_cb(self.DestinationPath)
-                except Exception:
-                    pass
+        self._executer(lambda: orch.run_manual(
+            self._doc,
+            selection,
+            combine_pdf=self.CombinerPdf,
+            pdf_title=self.TitrePdfCombine,
+            progress_cb=progress_cb,
+            log_cb=log_cb,
+            destination=self.DestinationPath,
+        ), u'MANUEL')

@@ -15,13 +15,9 @@ except Exception:
     from lib.models import AuditIssue
     from lib.models import ThemeResult
 try:
-    from config.AuditRules import charger as _charger, DEFAULTS as _DEF
+    from config.AuditRules import DEFAULTS
 except Exception:
-    try:
-        from lib.config.AuditRules import charger as _charger, DEFAULTS as _DEF
-    except Exception:
-        _charger = None
-        _DEF = {u'vues_feuilles': {u'nom_defaut_regex': r'^(Niveau|Level|Quadrillage|Grid)\s*\d+$'}}
+    from lib.config.AuditRules import DEFAULTS
 
 try:
     from Autodesk.Revit.DB import (
@@ -29,25 +25,12 @@ try:
 except Exception:
     FilteredElementCollector = View = ViewType = ElementId = None
 
-DEFAULT_NOM_DEFAUT_REGEX = _DEF[u'vues_feuilles'][u'nom_defaut_regex']
-
 
 def _regex_nom_defaut(rules):
-    r = rules if rules is not None else (_charger() if _charger is not None else None)
-    pat = r.nom_defaut_regex() if r is not None else DEFAULT_NOM_DEFAUT_REGEX
     try:
-        return re.compile(pat)
+        return re.compile(rules.nom_defaut_regex())
     except Exception:
-        return re.compile(DEFAULT_NOM_DEFAUT_REGEX)
-
-
-def est_nom_par_defaut(nom, rules=None):
-    if not nom:
-        return False
-    try:
-        return _regex_nom_defaut(rules).match(nom) is not None
-    except Exception:
-        return False
+        return re.compile(DEFAULTS[u'vues_feuilles'][u'nom_defaut_regex'])
 
 
 class ViewsSheetsCheck(BaseCheck):
@@ -58,7 +41,6 @@ class ViewsSheetsCheck(BaseCheck):
         if doc is None or FilteredElementCollector is None:
             return ThemeResult(cle=self.cle, libelle=self.libelle, issues=[])
         issues = []
-        analyses = 0
         rgx_defaut = _regex_nom_defaut(self._rules)
         # Ids de vues placées sur une feuille (via Viewports).
         placees = set()
@@ -82,7 +64,6 @@ class ViewsSheetsCheck(BaseCheck):
                         continue
                 except Exception:
                     pass
-                analyses += 1
                 non_placee = v.Id.IntegerValue not in placees
                 try:
                     sans_gabarit = (v.ViewTemplateId == ElementId.InvalidElementId)
@@ -115,4 +96,4 @@ class ViewsSheetsCheck(BaseCheck):
         except Exception:
             pass
         return ThemeResult(cle=self.cle, libelle=self.libelle,
-                           issues=issues, analyses=analyses)
+                           issues=issues)

@@ -8,14 +8,6 @@ from __future__ import unicode_literals
 import os
 
 try:
-    from core.UserConfig import UserConfig  # type: ignore
-except Exception:
-    try:
-        from lib.core.UserConfig import UserConfig  # type: ignore
-    except Exception:
-        UserConfig = None  # type: ignore
-
-try:
     from core.sanitize import sanitize as _sanitize  # type: ignore
 except Exception:
     from lib.core.sanitize import sanitize as _sanitize  # type: ignore
@@ -51,13 +43,9 @@ class DestinationService(object):
 
     DEST_FOLDER_KEY = 'PathDossier'
 
-    def __init__(self, doc=None, config=None, namespace='batch_export'):
-        if config is not None:
-            self._cfg = config
-        elif UserConfig is not None:
-            self._cfg = UserConfig(namespace)
-        else:
-            self._cfg = None
+    def __init__(self, config):
+        # `config` : la UserConfig du VM, injectée (None toléré).
+        self._cfg = config
 
     # ------------------------------------------------------------------
     # Persistance du dossier de destination

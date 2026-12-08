@@ -22,6 +22,21 @@ except Exception:
         def ordonner(items, reference, cle):
             return sorted(items, key=lambda it: cle(it) or u'')
 
+try:
+    from core.selection import all_sheet_collections, sheets_of_collection
+except Exception:
+    from lib.core.selection import all_sheet_collections, sheets_of_collection
+
+
+def _emit(cb, *args):
+    """Appelle `cb(*args)` (progression ou journal) s'il est fourni. Ne lève
+    jamais : un rappel d'interface qui échoue n'arrête pas l'export."""
+    if cb:
+        try:
+            cb(*args)
+        except Exception:
+            pass
+
 
 class ExportAnnule(Exception):
     """L'utilisateur a choisi d'arrêter l'export sur un fichier existant.
@@ -41,43 +56,16 @@ ExportPlan = namedtuple('ExportPlan', [
     'do_pdf',
 ])
 
+
 class ExportOrchestrator(object):
-    def __init__(self, namespace='batch_export', config=None):
-        # Config utilisateur. `config` INJECTE l'instance UserConfig partagée
-        # du ViewModel : indispensable pour que l'orchestrateur lise les MÊMES
-        # valeurs (flags de séparation, motifs de nommage) que celles écrites
-        # par le VM/la modale. Sans injection, l'orchestrateur crée sa propre
-        # UserConfig qui, en contexte pyRevit, lit '<absent>' (instances de
-        # config distinctes) -> séparation ignorée + carnet nommé par repli.
-        self._external_cfg = config
-        if config is not None:
-            self._cfg = config
-        else:
-            try:
-                from core.UserConfig import UserConfig
-            except Exception:
-                try:
-                    from lib.core.UserConfig import UserConfig
-                except Exception:
-                    UserConfig = None  # type: ignore
-            self._cfg = UserConfig(namespace) if UserConfig is not None else None
-        # Services
-        try:
-            from services.formats.PdfExporterService import PdfExporterService
-            from services.formats.DwgExporterService import DwgExporterService
-        except Exception:
-            try:
-                from lib.services.formats.PdfExporterService import PdfExporterService
-                from lib.services.formats.DwgExporterService import DwgExporterService
-            except Exception:
-                PdfExporterService = None  # type: ignore
-                DwgExporterService = None  # type: ignore
-        # Injecter aussi la config partagée dans les services PDF/DWG : ils
-        # lisent le SETUP d'impression (get_saved_setup) depuis la config ->
-        # même bug '<absent>' que les flags sans injection (PDF exporté avec un
-        # setup PAR DÉFAUT, page/couleurs fausses).
-        self._pdf = PdfExporterService(config=config) if PdfExporterService is not None else None
-        self._dwg = DwgExporterService(config=config) if DwgExporterService is not None else None
+    def __init__(self, config, pdf=None, dwg=None):
+        # `config` : la UserConfig du VM, INJECTÉE -- l'orchestrateur doit lire
+        # les MÊMES flags de séparation et motifs de nommage que ceux écrits
+        # par le VM/la modale. `pdf`/`dwg` : les services de format du VM
+        # (setup d'impression mémorisé + options d'API), eux aussi partagés.
+        self._cfg = config
+        self._pdf = pdf
+        self._dwg = dwg
         # Données auxiliaires. `_erreurs_import` retient POURQUOI un import a
         # échoué : sans ça, un `_dest` à None ne dit rien et le VM n'affiche
         # qu'un « dépendances internes manquantes » indiagnosticable. Cas déjà
@@ -93,7 +81,7 @@ class ExportOrchestrator(object):
                 self._erreurs_import.append(
                     u'DestinationService : {} / {}'.format(e1, e2))
                 DestinationService = None  # type: ignore
-        self._dest = DestinationService(config=config) if DestinationService is not None else None
+        self._dest = DestinationService(config) if DestinationService is not None else None
         self._destination_override = None  # Chemin passé explicitement depuis le ViewModel
         # NamingService : résout les motifs à JETONS ({numero}, {titre}, ...)
         # enregistrés par la modale de nommage. Initialisé avec le doc dans
@@ -129,68 +117,22 @@ class ExportOrchestrator(object):
     # ------------------- Planification ------------------- #
     @staticmethod
     def _plan(flag):
-        """Un tuple de badges -> un `ExportPlan`, ou None s'il est illisible.
-
-        Deux arités acceptées, et ce n'est pas de la complaisance : le PDF
-        n'a été un badge qu'après coup. Avant, il SUIVAIT `export`, et les
-        appelants ne passaient que 4 valeurs.
-
-        - `(nom, export, carnet, dwg)`      -> `do_pdf = export` (l'ancien sens)
-        - `(nom, export, carnet, dwg, pdf)` -> `do_pdf = pdf`
-
-        `per_sheet` est l'inverse de `carnet` : carnet coché = PDF combiné.
-        """
+        """`(nom, export, carnet, dwg, pdf)` -> `ExportPlan`, ou None s'il est
+        illisible. `per_sheet` est l'inverse de `carnet` : carnet coché = PDF
+        combiné."""
         try:
-            flag = list(flag)
-        except Exception:
-            return None
-        if len(flag) == 4:
-            nom, export, carnet, dwg = flag
-            pdf = export
-        elif len(flag) == 5:
             nom, export, carnet, dwg, pdf = flag
-        else:
+        except Exception:
             return None
         return ExportPlan(nom, bool(export), not bool(carnet),
                           bool(dwg), bool(pdf))
 
-    def _collect_collections(self, doc):
-        out = []
-        if DB is None or doc is None:
-            return out
-        try:
-            col = DB.FilteredElementCollector(doc).OfClass(DB.SheetCollection).ToElements()
-            for sc in col:
-                try:
-                    out.append((sc, sc.Name))
-                except Exception:
-                    continue
-        except Exception:
-            pass
-        return out
-
-    def _find_collection_by_name(self, doc, name):
-        try:
-            for sc, nm in self._collect_collections(doc):
-                if nm == name:
-                    return sc
-        except Exception:
-            pass
-        return None
-
-    def _get_collection_sheets(self, doc, collection):
-        res = []
-        try:
-            all_sheets = DB.FilteredElementCollector(doc).OfClass(DB.ViewSheet).ToElements()
-            for vs in all_sheets:
-                try:
-                    if vs.SheetCollectionId == collection.Id:
-                        res.append(vs)
-                except Exception:
-                    continue
-        except Exception:
-            pass
-        return res
+    def _feuilles_du_jeu(self, doc, nom):
+        """`(jeu, feuilles)` du jeu nommé `nom`, `(None, [])` s'il est absent."""
+        for jeu in all_sheet_collections(doc):
+            if jeu.Name == nom:
+                return jeu, sheets_of_collection(doc, jeu.Id)
+        return None, []
 
     # ------------------- Préférences / Destinations ------------------- #
     def _get_destination_base(self, fmt_subfolder=None, collection_name=None):
@@ -222,7 +164,7 @@ class ExportOrchestrator(object):
             if self._log_cb is not None:
                 raw_sub = self._dest._cfg.get('create_subfolders', '<absent>') if getattr(self._dest, '_cfg', None) is not None else '<no cfg>'
                 raw_sep = self._dest._cfg.get('separate_format_folders', '<absent>') if getattr(self._dest, '_cfg', None) is not None else '<no cfg>'
-                self._log_cb(u"[DEST] create_subfolders brut={!r} -> {} | separate_format_folders brut={!r} -> {}".format(
+                _emit(self._log_cb, u"[DEST] create_subfolders brut={!r} -> {} | separate_format_folders brut={!r} -> {}".format(
                     raw_sub, sub, raw_sep, sep))
         except Exception:
             pass
@@ -231,29 +173,19 @@ class ExportOrchestrator(object):
             base = os.path.join(base, collection_name)
         if sep and fmt_subfolder:
             base = os.path.join(base, fmt_subfolder)
-        try:
-            if self._log_cb is not None:
-                self._log_cb(u"[DEST] base={!r} (collection={!r}, fmt={!r})".format(base, collection_name, fmt_subfolder))
-        except Exception:
-            pass
+        _emit(self._log_cb, u"[DEST] base={!r} (collection={!r}, fmt={!r})".format(base, collection_name, fmt_subfolder))
         try:
             self._dest.ensure(base)
         except Exception:
             pass
         return base
 
-    def _get_pdf_options(self, doc):
-        if self._pdf is None:
+    @staticmethod
+    def _options(service, doc):
+        """Options d'API du format, d'après le setup d'impression mémorisé."""
+        if service is None:
             return None
-        setup_name = self._pdf.get_saved_setup()
-        # Config custom non mappée pour l'instant
-        return self._pdf.build_options(doc, setup_name=setup_name)
-
-    def _get_dwg_options(self, doc):
-        if self._dwg is None:
-            return None
-        setup_name = self._dwg.get_saved_setup()
-        return self._dwg.build_options(doc, setup_name=setup_name)
+        return service.build_options(doc, setup_name=service.get_saved_setup())
 
     # ------------------- Collisions de fichiers ------------------- #
     def _demander_politique_collision(self, path):
@@ -301,8 +233,8 @@ class ExportOrchestrator(object):
         """Export « par jeu ».
 
         `flags` : badges cochés dans l'onglet « Par jeu », liste de tuples
-        `(nom_du_jeu, export, carnet, dwg, pdf)` — ou sans `pdf`, qui vaut
-        alors `export` (cf. `_plan`). Seule source de qualification : aucun
+        `(nom_du_jeu, export, carnet, dwg, pdf)` (cf. `_plan`). Seule source
+        de qualification : aucun
         paramètre Revit n'est lu ni écrit (cas du travail collaboratif, où
         les paramètres Oui/Non ne sont pas éditables).
 
@@ -331,16 +263,8 @@ class ExportOrchestrator(object):
         """Sortie propre après `ExportAnnule` : message + retour False (le
         ViewModel n'affiche pas la modale de fin sur un export annulé)."""
         msg = u"Export arrêté : les fichiers déjà présents ont été conservés."
-        if log_cb:
-            try:
-                log_cb(msg)
-            except Exception:
-                pass
-        if progress_cb:
-            try:
-                progress_cb(0, 1, msg)
-            except Exception:
-                pass
+        _emit(log_cb, msg)
+        _emit(progress_cb, 0, 1, msg)
         return False
 
     def _run_impl(self, doc, flags, ordres=None, exclusions=None,
@@ -349,7 +273,7 @@ class ExportOrchestrator(object):
         # Initialiser le NamingService (jetons) avec le document.
         if self._NamingService_cls is not None and self._naming is None:
             try:
-                self._naming = self._NamingService_cls(doc, config=self._external_cfg)
+                self._naming = self._NamingService_cls(doc, self._cfg)
             except Exception:
                 self._naming = None
 
@@ -361,50 +285,28 @@ class ExportOrchestrator(object):
         # Diagnostic immédiat si aucun plan ne qualifie
         qualifying = [p for p in plans if p.do_export]
         if not qualifying:
-            if log_cb:
-                try:
-                    if not plans:
-                        log_cb(u"Aucun jeu de feuilles trouvé dans ce document.")
-                    else:
-                        log_cb(
-                            u"Aucun jeu coché pour l'export ({} jeu(x) trouvé(s)). "
-                            u"Cochez au moins un badge Export dans l'onglet "
-                            u"« Par jeu ».".format(len(plans))
-                        )
-                except Exception:
-                    pass
-            if progress_cb:
-                try:
-                    progress_cb(0, 1, u"Aucun export — voir statut.")
-                except Exception:
-                    pass
+            if not plans:
+                _emit(log_cb, u"Aucun jeu de feuilles trouvé dans ce document.")
+            else:
+                _emit(log_cb,
+                      u"Aucun jeu coché pour l'export ({} jeu(x) trouvé(s)). "
+                      u"Cochez au moins un badge Export dans l'onglet "
+                      u"« Par jeu ».".format(len(plans)))
+            _emit(progress_cb, 0, 1, u"Aucun export — voir statut.")
             return True
 
         total = len(plans)
 
-        if progress_cb:
-            progress_cb(0, max(total, 1), 'Préparation...')
-
-        # Diagnostic : confirmer que les services PDF/DWG lisent bien le SETUP
-        # depuis la config injectée (et non '<absent>' -> setup par défaut).
-        try:
-            if self._log_cb is not None:
-                self._log_cb(u"[SETUP] pdf={!r} dwg={!r}".format(
-                    self._pdf.get_saved_setup() if self._pdf is not None else None,
-                    self._dwg.get_saved_setup() if self._dwg is not None else None))
-        except Exception:
-            pass
-        pdf_opt = self._get_pdf_options(doc)
-        dwg_opt = self._get_dwg_options(doc)
+        _emit(progress_cb, 0, max(total, 1), 'Préparation...')
+        pdf_opt = self._options(self._pdf, doc)
+        dwg_opt = self._options(self._dwg, doc)
 
         for i, plan in enumerate(plans):
-            if progress_cb:
-                progress_cb(i, total, 'Collection: {}'.format(plan.collection_name))
+            _emit(progress_cb, i, total, 'Collection: {}'.format(plan.collection_name))
             if not plan.do_export:
                 continue
 
-            collection = self._find_collection_by_name(doc, plan.collection_name)
-            sheets = self._get_collection_sheets(doc, collection) if collection is not None else []
+            collection, sheets = self._feuilles_du_jeu(doc, plan.collection_name)
             # Ordre d'impression : celui réorganisé à la main pour ce jeu s'il
             # existe, sinon le numéro de feuille en ordre NATUREL (`A9` avant
             # `A10`). C'est l'ordre des pages du carnet PDF : le `sorted()` de
@@ -420,12 +322,8 @@ class ExportOrchestrator(object):
                 sheets = [sh for sh in sheets
                           if (getattr(sh, 'SheetNumber', u'') or u'') not in exclues]
                 if not sheets:
-                    if log_cb:
-                        try:
-                            log_cb(u'Jeu "{}" ignoré : toutes ses feuilles sont '
-                                   u'exclues.'.format(plan.collection_name))
-                        except Exception:
-                            pass
+                    _emit(log_cb, u'Jeu "{}" ignoré : toutes ses feuilles sont '
+                                  u'exclues.'.format(plan.collection_name))
                     continue
             base_pdf = self._get_destination_base('PDF', plan.collection_name) if plan.do_pdf else None
             base_dwg = self._get_destination_base('DWG', plan.collection_name) if plan.do_dwg else None
@@ -433,38 +331,21 @@ class ExportOrchestrator(object):
             if plan.per_sheet:
                 for sh in sheets:
                     if plan.do_pdf and base_pdf:
-                        if progress_cb:
-                            try:
-                                progress_cb(i, total, u'{}: {} (PDF)'.format(plan.collection_name, self._safe_sheet_name(sh)))
-                            except Exception:
-                                pass
-                        ok, path = self._export_pdf_sheet(doc, sh, base_pdf, pdf_opt, log_cb=log_cb)
+                        _emit(progress_cb, i, total, u'{}: {} (PDF)'.format(plan.collection_name, self._safe_sheet_name(sh)))
+                        self._export_pdf_sheet(doc, sh, base_pdf, pdf_opt, log_cb=log_cb)
                     if plan.do_dwg and base_dwg:
-                        if progress_cb:
-                            try:
-                                progress_cb(i, total, u'{}: {} (DWG)'.format(plan.collection_name, self._safe_sheet_name(sh)))
-                            except Exception:
-                                pass
-                        ok, path = self._export_dwg_sheet(doc, sh, base_dwg, dwg_opt, log_cb=log_cb)
+                        _emit(progress_cb, i, total, u'{}: {} (DWG)'.format(plan.collection_name, self._safe_sheet_name(sh)))
+                        self._export_dwg_sheet(doc, sh, base_dwg, dwg_opt, log_cb=log_cb)
             else:
                 if plan.do_pdf and base_pdf:
-                    if progress_cb:
-                        try:
-                            progress_cb(i, total, u'{}: PDF (combiné)'.format(plan.collection_name))
-                        except Exception:
-                            pass
-                    ok, path = self._export_pdf_collection(doc, sheets, base_pdf, pdf_opt, collection=collection, log_cb=log_cb)
+                    _emit(progress_cb, i, total, u'{}: PDF (combiné)'.format(plan.collection_name))
+                    self._export_pdf_collection(doc, sheets, base_pdf, pdf_opt, collection=collection, log_cb=log_cb)
                 if plan.do_dwg and base_dwg:
                     for sh in sheets:
-                        if progress_cb:
-                            try:
-                                progress_cb(i, total, u'{}: {} (DWG)'.format(plan.collection_name, self._safe_sheet_name(sh)))
-                            except Exception:
-                                pass
-                        ok, path = self._export_dwg_sheet(doc, sh, base_dwg, dwg_opt, log_cb=log_cb)
+                        _emit(progress_cb, i, total, u'{}: {} (DWG)'.format(plan.collection_name, self._safe_sheet_name(sh)))
+                        self._export_dwg_sheet(doc, sh, base_dwg, dwg_opt, log_cb=log_cb)
 
-        if progress_cb:
-            progress_cb(total, max(total, 1), u'')
+        _emit(progress_cb, total, max(total, 1), u'')
         return True
 
     def run_manual(self, doc, sheet_vms, combine_pdf=False, pdf_title=u'',
@@ -492,7 +373,7 @@ class ExportOrchestrator(object):
         self._log_cb = log_cb
         if self._NamingService_cls is not None and self._naming is None:
             try:
-                self._naming = self._NamingService_cls(doc, config=self._external_cfg)
+                self._naming = self._NamingService_cls(doc, self._cfg)
             except Exception:
                 self._naming = None
 
@@ -500,11 +381,10 @@ class ExportOrchestrator(object):
         dwg_vms = [s for s in (sheet_vms or []) if s.ExportDwg]
         total = len(pdf_vms) + len(dwg_vms)
 
-        if progress_cb:
-            progress_cb(0, max(total, 1), u'Préparation...')
+        _emit(progress_cb, 0, max(total, 1), u'Préparation...')
 
-        pdf_opt = self._get_pdf_options(doc)
-        dwg_opt = self._get_dwg_options(doc)
+        pdf_opt = self._options(self._pdf, doc)
+        dwg_opt = self._options(self._dwg, doc)
 
         done = 0
 
@@ -518,9 +398,8 @@ class ExportOrchestrator(object):
                 # (numéro naturel, ou ordre réorganisé à la main). Ne RIEN
                 # retrier ici — ce qui est à l'écran est ce qui s'imprime.
                 elems = [s.Elem for s in pdf_vms if s.Elem is not None]
-                if progress_cb:
-                    progress_cb(done, max(total, 1), u'PDF combiné...')
-                ok, path = self._export_pdf_collection(
+                _emit(progress_cb, done, max(total, 1), u'PDF combiné...')
+                self._export_pdf_collection(
                     doc, elems, base_pdf, pdf_opt,
                     titre_litteral=pdf_title or u'export', log_cb=log_cb)
                 done += len(pdf_vms)
@@ -529,14 +408,10 @@ class ExportOrchestrator(object):
                     if svm.Elem is None:
                         done += 1
                         continue
-                    if progress_cb:
-                        try:
-                            progress_cb(done, max(total, 1), u'{} (PDF)'.format(svm.Numero))
-                        except Exception:
-                            pass
+                    _emit(progress_cb, done, max(total, 1), u'{} (PDF)'.format(svm.Numero))
                     base_pdf = self._get_destination_base('PDF', self._jeu_de(svm))
-                    ok, path = self._export_pdf_sheet(doc, svm.Elem, base_pdf, pdf_opt,
-                                                      log_cb=log_cb)
+                    self._export_pdf_sheet(doc, svm.Elem, base_pdf, pdf_opt,
+                                           log_cb=log_cb)
                     done += 1
 
         for svm in dwg_vms:
@@ -544,16 +419,11 @@ class ExportOrchestrator(object):
                 done += 1
                 continue
             base_dwg = self._get_destination_base('DWG', self._jeu_de(svm))
-            if progress_cb:
-                try:
-                    progress_cb(done, max(total, 1), u'{} (DWG)'.format(svm.Numero))
-                except Exception:
-                    pass
-            ok, path = self._export_dwg_sheet(doc, svm.Elem, base_dwg, dwg_opt, log_cb=log_cb)
+            _emit(progress_cb, done, max(total, 1), u'{} (DWG)'.format(svm.Numero))
+            self._export_dwg_sheet(doc, svm.Elem, base_dwg, dwg_opt, log_cb=log_cb)
             done += 1
 
-        if progress_cb:
-            progress_cb(total, max(total, 1), u'')
+        _emit(progress_cb, total, max(total, 1), u'')
         return True
 
     # ------------------- Helpers noms/export ------------------- #
@@ -602,7 +472,7 @@ class ExportOrchestrator(object):
         pattern = u''
         try:
             if self._naming is not None:
-                pattern = self._naming.load(kind)[0] or u''
+                pattern = self._naming.load(kind) or u''
         except Exception:
             pattern = u''
         name = u''
@@ -647,12 +517,8 @@ class ExportOrchestrator(object):
             politique = self._demander_politique_collision(base)
             if politique != 'ecraser':
                 self._politique_collision = politique
-            if self._log_cb is not None:
-                try:
-                    self._log_cb(u"[COLLISION] {!r} existe → {}".format(
-                        os.path.basename(base), politique))
-                except Exception:
-                    pass
+            _emit(self._log_cb, u"[COLLISION] {!r} existe → {}".format(
+                os.path.basename(base), politique))
 
         if politique == 'arreter':
             raise ExportAnnule()
@@ -663,14 +529,47 @@ class ExportOrchestrator(object):
         except Exception:
             return base
 
+    def _doc_export_pdf(self, doc, folder, file_no_ext, ids, options, label,
+                        log_cb=None):
+        """`doc.Export` des feuilles `ids` en UN PDF `folder/file_no_ext.pdf`.
+
+        Combine est toujours forcé : sans lui, Revit prend `FileName` comme
+        simple préfixe. Repli sur la surcharge à 4 arguments si celle à 3
+        échoue. Rend ok."""
+        from System.Collections.Generic import List as Clist  # type: ignore
+        views = Clist[DB.ElementId]()
+        for i in ids:
+            views.Add(i)
+        try:
+            options.Combine = True
+        except Exception:
+            pass
+        try:
+            options.FileName = file_no_ext
+        except Exception:
+            pass
+        _emit(log_cb, u"{} : dossier={!r} | fichier={!r}".format(label, folder, file_no_ext))
+        try:
+            raw = doc.Export(folder, views, options)
+            ok = bool(raw)
+            _emit(log_cb, u"{} : retour Export={!r} ok={}".format(label, raw, ok))
+            if ok:
+                expected = os.path.join(folder, file_no_ext + '.pdf')
+                _emit(log_cb, u"{} : fichier existe={} path={!r}".format(label, os.path.exists(expected), expected))
+            return ok
+        except Exception as _e1:
+            _emit(log_cb, u"{} : Export 3-arg echoue : {}".format(label, _e1))
+            try:
+                raw = doc.Export(folder, file_no_ext, views, options)
+                ok = bool(raw)
+                _emit(log_cb, u"{} : retour Export 4-arg={!r} ok={}".format(label, raw, ok))
+                return ok
+            except Exception as _e2:
+                _emit(log_cb, u"{} : Export API : {} / {}".format(label, _e1, _e2))
+                return False
+
     def _export_pdf_sheet(self, doc, sheet, base_folder, options, log_cb=None):
-        def _log(msg):
-            if log_cb:
-                try:
-                    log_cb(msg)
-                except Exception:
-                    pass
-        label = self._safe_sheet_name(sheet)
+        label = u'PDF [{}]'.format(self._safe_sheet_name(sheet))
         name_no_ext = self._resolve_sheet_name(sheet)
         try:
             self._dest.ensure(base_folder)
@@ -682,47 +581,12 @@ class ExportOrchestrator(object):
         ok = False
         try:
             if DB is not None and hasattr(DB, 'PDFExportOptions') and options is not None:
-                try:
-                    from System.Collections.Generic import List as Clist  # type: ignore
-                    views = Clist[DB.ElementId]()
-                    views.Add(sheet.Id)
-                except Exception as _ve:
-                    _log(u"PDF [{}] : préparation vues : {}".format(label, _ve))
-                    views = None
-                try:
-                    if hasattr(options, 'Combine'):
-                        # Toujours combiner pour forcer l'utilisation du FileName exact
-                        # (sinon Revit utilise FileName comme préfixe)
-                        options.Combine = True
-                except Exception:
-                    pass
-                try:
-                    if hasattr(options, 'FileName'):
-                        options.FileName = file_no_ext
-                except Exception:
-                    pass
-                _log(u"PDF [{}] : dossier={!r} | fichier={!r}".format(label, folder, file_no_ext))
-                if views is not None:
-                    try:
-                        raw = doc.Export(folder, views, options)
-                        ok = bool(raw)
-                        _log(u"PDF [{}] : retour Export={!r} ok={}".format(label, raw, ok))
-                        if ok:
-                            expected = os.path.join(folder, file_no_ext + '.pdf')
-                            _log(u"PDF [{}] : fichier existe={} path={!r}".format(label, os.path.exists(expected), expected))
-                    except Exception as _e1:
-                        _log(u"PDF [{}] : Export 3-arg echoue : {}".format(label, _e1))
-                        try:
-                            raw = doc.Export(folder, file_no_ext, views, options)
-                            ok = bool(raw)
-                            _log(u"PDF [{}] : retour Export 4-arg={!r} ok={}".format(label, raw, ok))
-                        except Exception as _e2:
-                            _log(u"PDF [{}] : Export API : {} / {}".format(label, _e1, _e2))
-                            ok = False
+                ok = self._doc_export_pdf(doc, folder, file_no_ext, [sheet.Id],
+                                          options, label, log_cb)
             elif options is None:
-                _log(u"PDF [{}] : options d'export non disponibles (PDFExportOptions introuvable ou config vide).".format(label))
+                _emit(log_cb, u"{} : options d'export non disponibles (PDFExportOptions introuvable ou config vide).".format(label))
         except Exception as _e:
-            _log(u"PDF [{}] : erreur inattendue : {}".format(label, _e))
+            _emit(log_cb, u"{} : erreur inattendue : {}".format(label, _e))
             ok = False
         if not ok:
             try:
@@ -744,17 +608,11 @@ class ExportOrchestrator(object):
                     pass
                 ok = bool(pm.SubmitPrint(vs))
             except Exception as _e:
-                _log(u"PDF [{}] : PrintManager fallback : {}".format(label, _e))
+                _emit(log_cb, u"{} : PrintManager fallback : {}".format(label, _e))
                 ok = False
         return ok, path
 
     def _export_dwg_sheet(self, doc, sheet, base_folder, options, log_cb=None):
-        def _log(msg):
-            if log_cb:
-                try:
-                    log_cb(msg)
-                except Exception:
-                    pass
         label = self._safe_sheet_name(sheet)
         name_no_ext = self._resolve_sheet_name(sheet)
         try:
@@ -784,16 +642,16 @@ class ExportOrchestrator(object):
                     pass
 
                 # DWG export requires a prefix name in most overloads
-                _log(u"DWG [{}] : tmp_dir={!r}".format(label, tmp_dir))
+                _emit(log_cb, u"DWG [{}] : tmp_dir={!r}".format(label, tmp_dir))
                 raw = doc.Export(tmp_dir, "export", views, options)
                 ok = bool(raw)
-                _log(u"DWG [{}] : retour Export={!r} ok={}".format(label, raw, ok))
+                _emit(log_cb, u"DWG [{}] : retour Export={!r} ok={}".format(label, raw, ok))
                 if ok:
-                    _log(u"DWG [{}] : contenu tmp_dir={}".format(label, os.listdir(tmp_dir) if os.path.isdir(tmp_dir) else 'ABSENT'))
+                    _emit(log_cb, u"DWG [{}] : contenu tmp_dir={}".format(label, os.listdir(tmp_dir) if os.path.isdir(tmp_dir) else 'ABSENT'))
             elif options is None:
-                _log(u"DWG [{}] : options d'export non disponibles (DWGExportOptions introuvable ou config vide).".format(label))
+                _emit(log_cb, u"DWG [{}] : options d'export non disponibles (DWGExportOptions introuvable ou config vide).".format(label))
         except Exception as _e:
-            _log(u"DWG [{}] : Export API : {}".format(label, _e))
+            _emit(log_cb, u"DWG [{}] : Export API : {}".format(label, _e))
             ok = False
         
         try:
@@ -862,12 +720,6 @@ class ExportOrchestrator(object):
 
     def _export_pdf_collection(self, doc, sheets, base_folder, options, collection=None,
                                titre_litteral=u'', log_cb=None):
-        def _log(msg):
-            if log_cb:
-                try:
-                    log_cb(msg)
-                except Exception:
-                    pass
         # Nommage du PDF combiné, selon le contexte :
         #  - AUTO (carnet) : `collection` fournie -> résoudre le motif 'set' à
         #    jetons via NamingService, repli sur le titre de la collection.
@@ -894,51 +746,20 @@ class ExportOrchestrator(object):
         ok = False
         try:
             if DB is not None and hasattr(DB, 'PDFExportOptions') and options is not None and sheets:
-                from System.Collections.Generic import List as Clist  # type: ignore
                 # HYPOTHÈSE (non vérifiée dans Revit) : `Document.Export`
                 # pagine le PDF combiné dans l'ordre de CETTE liste. C'est le
                 # seul levier que l'API expose sur l'ordre des pages ; si
                 # Revit réordonnait lui-même par numéro, la modale « Ordre
                 # d'impression » n'aurait aucun effet sur le carnet — à
                 # confirmer sur une vraie maquette.
-                views = Clist[DB.ElementId]()
-                for sh in sheets:
-                    try:
-                        views.Add(sh.Id)
-                    except Exception:
-                        continue
-                try:
-                    if hasattr(options, 'Combine'):
-                        options.Combine = True
-                except Exception:
-                    pass
-                try:
-                    if hasattr(options, 'FileName'):
-                        options.FileName = file_no_ext
-                except Exception:
-                    pass
-                _log(u"PDF combiné [{}] : dossier={!r} | fichier={!r}".format(file_no_ext, folder, file_no_ext))
-                try:
-                    raw = doc.Export(folder, views, options)
-                    ok = bool(raw)
-                    _log(u"PDF combiné [{}] : retour Export={!r} ok={}".format(file_no_ext, raw, ok))
-                    if ok:
-                        expected = os.path.join(folder, file_no_ext + '.pdf')
-                        _log(u"PDF combiné [{}] : fichier existe={} path={!r}".format(file_no_ext, os.path.exists(expected), expected))
-                except Exception as _e1:
-                    _log(u"PDF combiné [{}] : Export 3-arg echoue : {}".format(file_no_ext, _e1))
-                    try:
-                        raw = doc.Export(folder, file_no_ext, views, options)
-                        ok = bool(raw)
-                        _log(u"PDF combiné [{}] : retour Export 4-arg={!r} ok={}".format(file_no_ext, raw, ok))
-                    except Exception as _e2:
-                        _log(u"PDF combiné [{}] : Export API : {} / {}".format(file_no_ext, _e1, _e2))
-                        ok = False
+                ok = self._doc_export_pdf(
+                    doc, folder, file_no_ext, [sh.Id for sh in sheets], options,
+                    u'PDF combiné [{}]'.format(file_no_ext), log_cb)
             elif options is None:
-                _log(u"PDF combiné : options d'export non disponibles.")
+                _emit(log_cb, u"PDF combiné : options d'export non disponibles.")
             elif not sheets:
-                _log(u"PDF combiné : aucune feuille à exporter.")
+                _emit(log_cb, u"PDF combiné : aucune feuille à exporter.")
         except Exception as _e:
-            _log(u"PDF combiné : erreur inattendue : {}".format(_e))
+            _emit(log_cb, u"PDF combiné : erreur inattendue : {}".format(_e))
             ok = False
         return ok, path

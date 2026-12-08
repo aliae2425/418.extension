@@ -55,12 +55,9 @@ class _SheetService(object):
     def list_collections(self):
         return [{'Titre': u'Détails', 'Id': 1, 'Elem': None}]
 
-    def list_sheets(self, collection_id=None):
+    def list_sheets(self, collection_id=None, placeholders=True):
         return [{'Numero': n, 'Nom': u'plan ' + n, 'CollectionId': 1,
                  'Elem': None} for n in self._numeros]
-
-    def list_all_sheets(self):
-        return self.list_sheets()
 
     def list_view_sheet_sets(self):
         return []
@@ -143,7 +140,6 @@ class TestOrdreImpressionViewModel(unittest.TestCase):
     def test_part_de_la_liste_recue_sans_la_retrier(self):
         self.assertEqual(self.vm.Numeros, [u'A10', u'A9', u'A1'])
         self.assertEqual(self.vm.SousTitre, u'Détails')
-        self.assertEqual(self.vm.NbFeuilles, 3)
 
     def test_trier_par_numero_rend_lordre_naturel(self):
         self.vm.trier_numero()

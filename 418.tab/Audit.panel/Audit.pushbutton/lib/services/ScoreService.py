@@ -12,18 +12,9 @@ except Exception:
 # Les poids/points/volume viennent des règles (AuditRules), plus de constantes
 # en dur ici : la source de vérité est audit_rules.json (fallback AuditRules.DEFAULTS).
 try:
-    from config.AuditRules import charger as _charger
+    from config.AuditRules import charger
 except Exception:
-    try:
-        from lib.config.AuditRules import charger as _charger
-    except Exception:
-        _charger = None
-
-
-def _rules(rules):
-    if rules is not None:
-        return rules
-    return _charger() if _charger is not None else None
+    from lib.config.AuditRules import charger
 
 
 def _severite_base(theme, points):
@@ -36,7 +27,7 @@ def _severite_base(theme, points):
 
 
 def penalite_theme(theme, rules=None):
-    r = _rules(rules)
+    r = rules or charger()
     poids = r.score_poids().get(theme.cle, 1.0)
     vol = r.score_volume()
     volume = min(vol[u'max'], vol[u'facteur'] * theme.compte)
@@ -44,7 +35,7 @@ def penalite_theme(theme, rules=None):
 
 
 def calculer(themes, rules=None):
-    r = _rules(rules)
+    r = rules or charger()
     total = 0.0
     for t in themes:
         if getattr(t, 'disponible', True):

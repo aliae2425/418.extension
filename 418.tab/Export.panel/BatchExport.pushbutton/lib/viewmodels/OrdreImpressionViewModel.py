@@ -60,10 +60,6 @@ class OrdreImpressionViewModel(BaseViewModel):
         return self._feuilles
 
     @property
-    def NbFeuilles(self):
-        return len(self._feuilles)
-
-    @property
     def Numeros(self):
         """L'ordre courant, sous la forme persistée (liste de numéros)."""
         return [getattr(f, 'Numero', u'') or u'' for f in self._feuilles]

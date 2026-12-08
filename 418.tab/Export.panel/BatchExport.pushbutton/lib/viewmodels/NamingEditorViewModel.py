@@ -12,16 +12,6 @@ try:
 except Exception:
     BaseViewModel = object
 
-# Double forme d'import (régime pyRevit vs régime tests standalone),
-# cf. convention du projet (voir MainViewModel.py).
-try:
-    from services.NamingService import NamingService
-except Exception:
-    try:
-        from lib.services.NamingService import NamingService
-    except Exception:
-        NamingService = None  # type: ignore
-
 
 _TITRES = {
     u'sheet': u'Nommage des feuilles',
@@ -120,19 +110,14 @@ class NamingEditorViewModel(BaseViewModel):
         super(NamingEditorViewModel, self).__init__()
         self._kind = kind if kind in (u'sheet', u'set', u'date') else u'sheet'
 
-        if naming_service is not None:
-            self._naming_service = naming_service
-        else:
-            try:
-                self._naming_service = NamingService() if NamingService is not None else None
-            except Exception:
-                self._naming_service = None
+        # Service du VM principal, injecté (même config que lui).
+        self._naming_service = naming_service
 
         # Chargement initial du motif (chaîne canonique) via le service.
         pattern = u''
         if self._naming_service is not None:
             try:
-                pattern, _rows = self._naming_service.load(self._kind)
+                pattern = self._naming_service.load(self._kind)
             except Exception:
                 pattern = u''
         self._pattern = pattern or u''

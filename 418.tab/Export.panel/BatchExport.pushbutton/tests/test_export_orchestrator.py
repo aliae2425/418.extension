@@ -20,7 +20,7 @@ from lib.services.ExportOrchestrator import ExportOrchestrator, ExportAnnule
 
 
 class FakeNaming(object):
-    """Faux NamingService : `load(kind)` -> (pattern_chaine, []) ;
+    """Faux NamingService : `load(kind)` -> pattern_chaine ;
     `resolve_for_element` résout les jetons {titre}/{numero}/{nom} contre
     l'élément (comme le vrai NamingService pour ces jetons)."""
 
@@ -28,7 +28,7 @@ class FakeNaming(object):
         self._patterns = patterns  # {'sheet': '{numero}', 'set': '{titre}'}
 
     def load(self, kind):
-        return (self._patterns.get(kind, u''), [])
+        return self._patterns.get(kind, u'')
 
     def resolve_for_element(self, elem, pattern):
         out = pattern or u''
@@ -56,7 +56,7 @@ class FakeSheet(object):
 
 class TestResolveName(unittest.TestCase):
     def setUp(self):
-        self.orch = ExportOrchestrator()
+        self.orch = ExportOrchestrator(None)
         self.orch._dest = FakeDest()
 
     def test_carnet_resout_le_motif_set_en_titre_de_collection(self):
@@ -119,7 +119,7 @@ class TestConfigInjection(unittest.TestCase):
         cfg = self._shared_cfg()
         from lib.services.NamingService import NamingService
         orch = ExportOrchestrator(config=cfg)
-        orch._naming = NamingService(config=cfg)
+        orch._naming = NamingService(None, cfg)
         nom = orch._resolve_name(FakeColl(u'02.1_Plans'), 'set', fallback=u'FB')
         # Motif 'CARNET_{titre}' appliqué -> distinct du repli titre nu.
         self.assertEqual(nom, u'CARNET_02.1_Plans')
@@ -133,7 +133,7 @@ class TestCollisionFichierExistant(unittest.TestCase):
 
     def setUp(self):
         self.dossier = _tf.mkdtemp(prefix='418collision_')
-        self.orch = ExportOrchestrator()
+        self.orch = ExportOrchestrator(None)
         self.appels = []
 
     def _repondre(self, *reponses):
@@ -253,7 +253,7 @@ class TestRunManualSousDossierParJeu(unittest.TestCase):
 class TestRunParJeu(unittest.TestCase):
     """`run(doc, flags)` : les plans viennent UNIQUEMENT des badges cochés
     dans l'onglet « Par jeu » (`flags` = liste de tuples
-    `(titre, export, carnet, dwg)`, 2e argument positionnel obligatoire).
+    `(titre, export, carnet, dwg, pdf)`, 2e argument positionnel obligatoire).
     Aucun paramètre Revit n'est lu."""
 
     def setUp(self):
@@ -263,11 +263,10 @@ class TestRunParJeu(unittest.TestCase):
         self.orch = self._orchestrateur()
 
     def _orchestrateur(self):
-        orch = ExportOrchestrator()
+        orch = ExportOrchestrator(None)
         orch._naming = FakeNaming({'sheet': u'{numero}', 'set': u'{titre}'})
-        orch._collect_collections = lambda doc: [(self.coll, u'Jeu A')]
-        orch._find_collection_by_name = lambda doc, nom: self.coll
-        orch._get_collection_sheets = lambda doc, coll: [FakeSheet(u'A101', u'RDC')]
+        orch._feuilles_du_jeu = lambda doc, nom: (
+            self.coll, [FakeSheet(u'A101', u'RDC')])
 
         def _espion(etiquette):
             def _cb(*a, **kw):
@@ -285,28 +284,24 @@ class TestRunParJeu(unittest.TestCase):
 
     def test_carnet_coche_donne_un_pdf_combine(self):
         # carnet=True -> per_sheet=False : un seul PDF pour tout le jeu.
-        self.assertTrue(self._run([(u'Jeu A', True, True, False)]))
+        self.assertTrue(self._run([(u'Jeu A', True, True, False, True)]))
         self.assertEqual(self.appels, [u'pdf_combine'])
 
     def test_carnet_decoche_donne_un_pdf_par_feuille(self):
         # carnet=False -> per_sheet=True : un PDF par feuille.
-        self.assertTrue(self._run([(u'Jeu A', True, False, False)]))
+        self.assertTrue(self._run([(u'Jeu A', True, False, False, True)]))
         self.assertEqual(self.appels, [u'pdf_feuille'])
 
     def test_dwg_coche_exporte_aussi_le_dwg(self):
-        self.assertTrue(self._run([(u'Jeu A', True, False, True)]))
+        self.assertTrue(self._run([(u'Jeu A', True, False, True, True)]))
         self.assertEqual(self.appels, [u'pdf_feuille', u'dwg_feuille'])
 
     def test_jeu_decoche_n_est_pas_exporte(self):
         # export=False : le jeu ne qualifie pas, même carnet/dwg cochés.
-        self.assertTrue(self._run([(u'Jeu A', False, True, True)]))
+        self.assertTrue(self._run([(u'Jeu A', False, True, True, True)]))
         self.assertEqual(self.appels, [])
 
-    # --- Badge PDF : 5e valeur, et compatibilite avec les tuples a 4 ---
-    #
-    # Les tests ci-dessus passent tous des tuples a QUATRE valeurs : c'est le
-    # contrat d'avant le badge PDF, ou `do_pdf` suivait `export`. Qu'ils
-    # passent encore sans modification EST le test de compatibilite.
+    # --- Badge PDF : 5e valeur ---
 
     def test_pdf_decoche_laisse_le_dwg_seul(self):
         """Ce que le badge rend possible : un jeu exporte uniquement en DWG.
@@ -320,24 +315,20 @@ class TestRunParJeu(unittest.TestCase):
         self.assertTrue(self._run([(u'Jeu A', True, True, False, False)]))
         self.assertEqual(self.appels, [])
 
-    def test_pdf_coche_explicitement_se_comporte_comme_avant(self):
-        self.assertTrue(self._run([(u'Jeu A', True, False, False, True)]))
-        self.assertEqual(self.appels, [u'pdf_feuille'])
-
     def test_tuple_de_longueur_invalide_est_ignore_sans_lever(self):
         self.assertTrue(self._run([(u'Jeu A', True),
-                                   (u'Jeu A', True, False, False)]))
+                                   (u'Jeu A', True, False, False, True)]))
         self.assertEqual(self.appels, [u'pdf_feuille'])
 
     def test_feuille_exclue_ne_sort_dans_aucun_format(self):
-        self.orch._get_collection_sheets = lambda doc, coll: [
-            FakeSheet(u'A101', u'RDC'), FakeSheet(u'A102', u'R+1')]
+        self.orch._feuilles_du_jeu = lambda doc, nom: (self.coll, [
+            FakeSheet(u'A101', u'RDC'), FakeSheet(u'A102', u'R+1')])
         vus = []
         self.orch._export_pdf_collection = (
             lambda doc, sheets, *a, **kw: vus.extend(
                 s.SheetNumber for s in sheets) or (True, u''))
         self.assertTrue(self.orch.run(
-            None, [(u'Jeu A', True, True, True)], destination=self.dossier,
+            None, [(u'Jeu A', True, True, True, True)], destination=self.dossier,
             exclusions={u'Jeu A': [u'A102']}))
         self.assertEqual(vus, [u'A101'])
         self.assertEqual(self.appels, [u'dwg_feuille'])
@@ -345,7 +336,7 @@ class TestRunParJeu(unittest.TestCase):
     def test_jeu_entierement_exclu_est_saute(self):
         messages = []
         self.assertTrue(self.orch.run(
-            None, [(u'Jeu A', True, False, True)], log_cb=messages.append,
+            None, [(u'Jeu A', True, False, True, True)], log_cb=messages.append,
             destination=self.dossier, exclusions={u'Jeu A': [u'A101']}))
         self.assertEqual(self.appels, [])
         self.assertTrue(any(u'exclues' in m for m in messages), messages)

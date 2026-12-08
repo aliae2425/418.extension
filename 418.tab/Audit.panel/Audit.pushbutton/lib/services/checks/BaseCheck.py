@@ -2,12 +2,9 @@
 from __future__ import unicode_literals
 
 try:
-    from config.AuditRules import charger as _charger
+    from config.AuditRules import charger
 except Exception:
-    try:
-        from lib.config.AuditRules import charger as _charger
-    except Exception:
-        _charger = None
+    from lib.config.AuditRules import charger
 
 
 class BaseCheck(object):
@@ -16,12 +13,7 @@ class BaseCheck(object):
 
     def __init__(self, rules=None):
         # Règles injectées (tests) ou singleton chargé depuis audit_rules.json.
-        if rules is not None:
-            self._rules = rules
-        elif _charger is not None:
-            self._rules = _charger()
-        else:
-            self._rules = None
+        self._rules = rules or charger()
 
     def run(self, doc):
         raise NotImplementedError

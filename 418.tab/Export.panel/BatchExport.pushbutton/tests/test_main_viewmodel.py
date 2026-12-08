@@ -162,10 +162,9 @@ class FakeSheetService(object):
             {'Titre': 'Jeu B', 'Id': 'id-B', 'Feuilles': 1, 'Elem': self._elem_b},
         ]
 
-    def list_sheets(self, collection_id=None):
-        return self._sheets.get(collection_id, [])
-
-    def list_all_sheets(self):
+    def list_sheets(self, collection_id=None, placeholders=True):
+        if collection_id is not None:
+            return self._sheets.get(collection_id, [])
         # Toutes les feuilles, triées par numéro (comme le vrai service).
         out = []
         for coll_id in ('id-A', 'id-B'):
@@ -185,29 +184,25 @@ class FakeNamingService(object):
     """Faux NamingService : exerce le chemin resolve_for_element (non vide)."""
 
     def load(self, kind):
-        return ('', [{'Name': 'Numero_Feuille', 'Prefix': '', 'Suffix': '-'}])
+        return '{numero}-'
 
-    def resolve_for_element(self, elem, rows):
+    def resolve_for_element(self, elem, pattern):
         numero = getattr(elem, 'numero', '')
         return u'PROJETE-{}'.format(numero)
 
 
 class FakeNamingServicePatternSeul(object):
     """Faux NamingService, mode jetons : `load` renvoie un pattern chaîne
-    NON VIDE avec des `rows` VIDES (comportement réel de
-    `NamingService.save(kind, pattern)` sans rows, cf. NamingEditorViewModel
-    token-based) -- exerce le correctif de `refresh_par_jeu` qui doit
-    utiliser `_pattern or rows_sheet` (et non plus `rows_sheet` seul) pour
-    qu'un motif à jetons pilote bien `NomProjete`."""
+    NON VIDE, qui doit piloter `NomProjete`."""
 
     def __init__(self):
         self.resolve_calls = []
 
     def load(self, kind):
-        return ('{numero}-JETON', [])
+        return '{numero}-JETON'
 
-    def resolve_for_element(self, elem, pattern_ou_rows):
-        self.resolve_calls.append(pattern_ou_rows)
+    def resolve_for_element(self, elem, pattern):
+        self.resolve_calls.append(pattern)
         numero = getattr(elem, 'numero', '')
         return u'{}-JETON'.format(numero)
 
@@ -220,10 +215,10 @@ class FakeNamingServiceCarnet(object):
 
     def load(self, kind):
         if kind == 'set':
-            return ('{titre}-CARNET', [])
-        return ('{numero}-SHEET', [])
+            return '{titre}-CARNET'
+        return '{numero}-SHEET'
 
-    def resolve_for_element(self, elem, pattern_ou_rows):
+    def resolve_for_element(self, elem, pattern):
         if hasattr(elem, 'name'):
             return u'CARNET-{}'.format(elem.name)
         return u'SHEET-{}'.format(getattr(elem, 'numero', ''))
@@ -293,9 +288,7 @@ class TestMainViewModelParJeu(unittest.TestCase):
 
 
 class TestMainViewModelParJeuPatternJetons(unittest.TestCase):
-    """Un pattern à jetons (chaîne non vide, rows vides) doit piloter
-    NomProjete au même titre qu'un ancien pattern à rows -- régression
-    couverte suite au correctif de `refresh_par_jeu` (voir
+    """Un pattern à jetons (chaîne non vide) doit piloter NomProjete (voir
     FakeNamingServicePatternSeul)."""
 
     def setUp(self):
@@ -315,7 +308,7 @@ class TestMainViewModelParJeuPatternJetons(unittest.TestCase):
         for sheet in jeu_a.Sheets:
             self.assertTrue(sheet.NomProjete.endswith(u'-JETON'))
 
-    def test_resolve_appele_avec_le_pattern_chaine_pas_les_rows_vides(self):
+    def test_resolve_appele_avec_le_pattern_chaine(self):
         self.vm.refresh_par_jeu()
         self.assertTrue(len(self.naming_service.resolve_calls) > 0)
         for appel in self.naming_service.resolve_calls:
@@ -359,8 +352,8 @@ class TestMainViewModelParJeuCarnetApercu(unittest.TestCase):
         class FakeNamingServiceSetVide(FakeNamingServiceCarnet):
             def load(self, kind):
                 if kind == 'set':
-                    return ('', [])
-                return ('{numero}-SHEET', [])
+                    return ''
+                return '{numero}-SHEET'
 
         vm = MainViewModel(
             doc=None,
@@ -849,11 +842,8 @@ class TestMainViewModelLancerExport(unittest.TestCase):
         dépendances sont bien résolues, pour que la moindre régression de
         packaging soit détectée hors Revit."""
         from lib.services.ExportOrchestrator import ExportOrchestrator
-        orch = ExportOrchestrator()
+        orch = ExportOrchestrator(None)
         self.assertIsNone(orch.erreur_dependances())
-        self.assertIsNotNone(orch._pdf)
-        self.assertIsNotNone(orch._dwg)
-        self.assertIsNotNone(orch._cfg)
         self.assertIsNotNone(orch._NamingService_cls)
 
     def test_erreur_dependances_signale_le_mode_degrade(self):
@@ -861,7 +851,7 @@ class TestMainViewModelLancerExport(unittest.TestCase):
         jamais, il met `_dest` à None. Sans ce test, la suppression du garde
         passerait inaperçue et l'export tournerait en mode dégradé."""
         from lib.services.ExportOrchestrator import ExportOrchestrator
-        orch = ExportOrchestrator()
+        orch = ExportOrchestrator(None)
         orch._dest = None
         orch._erreurs_import = [u'DestinationService : boum']
         self.assertIn(u'boum', orch.erreur_dependances())
@@ -1248,7 +1238,7 @@ class FakeSheetServiceTriMixte(object):
         return [{'Titre': titre, 'Id': cid, 'Elem': FakeCollectionElem(titre)}
                 for (titre, cid) in self._defs]
 
-    def list_sheets(self, collection_id=None):
+    def list_sheets(self, collection_id=None, placeholders=True):
         return []
 
 
@@ -1282,7 +1272,7 @@ class TestMainViewModelParJeuTri(unittest.TestCase):
 
 class TestMainViewModelPatternsApercu(unittest.TestCase):
     """`PatternFeuilleApercu`/`PatternCarnetApercu` (page Réglages) :
-    lecture du motif brut via `_naming_service.load(kind)[0]`."""
+    lecture du motif brut via `_naming_service.load(kind)`."""
 
     class FakeNamingServiceMotifs(object):
         def __init__(self, sheet_pattern=u'', set_pattern=u''):
@@ -1291,10 +1281,10 @@ class TestMainViewModelPatternsApercu(unittest.TestCase):
 
         def load(self, kind):
             if kind == 'sheet':
-                return (self._sheet_pattern, [])
+                return self._sheet_pattern
             if kind == 'set':
-                return (self._set_pattern, [])
-            return (u'', [])
+                return self._set_pattern
+            return u''
 
         def resolve_for_element(self, elem, pattern):
             return u''
@@ -1668,7 +1658,7 @@ class TestExportDoneCallback(unittest.TestCase):
         calls = []
 
         class OrchestrateurtQuiLeve(object):
-            def __init__(self, namespace='batch_export', config=None):
+            def __init__(self, *a, **kw):
                 pass
 
             def erreur_dependances(self):
@@ -1838,7 +1828,7 @@ class OrchestrateurEspion(object):
 
     appels = []
 
-    def __init__(self, namespace='batch_export', config=None):
+    def __init__(self, *a, **kw):
         pass
 
     def erreur_dependances(self):
@@ -1855,8 +1845,7 @@ class TestMainViewModelLancerExportParJeu(unittest.TestCase):
     de `run()`. Seule source de qualification de l'export.
 
     `pdf` est en dernier et non à sa place logique : les quatre premières
-    valeurs sont le contrat historique de `run()`, que l'orchestrateur
-    accepte encore tel quel (cf. `ExportOrchestrator._plan`)."""
+    valeurs sont le contrat historique de `run()`."""
 
     def setUp(self):
         OrchestrateurEspion.appels = []

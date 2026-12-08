@@ -17,12 +17,9 @@ except Exception:
     from lib.services import ScoreService as _score_default
 
 try:
-    from config.AuditRules import charger as _charger
+    from config.AuditRules import charger
 except Exception:
-    try:
-        from lib.config.AuditRules import charger as _charger
-    except Exception:
-        _charger = None
+    from lib.config.AuditRules import charger
 
 
 try:
@@ -62,8 +59,7 @@ def _top_critiques(themes, limite=5):
 
 class AuditRunner(object):
     def __init__(self, checks=None, score_module=None, rules=None):
-        self._rules = rules if rules is not None else (
-            _charger() if _charger is not None else None)
+        self._rules = rules or charger()
         self._checks = checks if checks is not None else _default_checks(self._rules)
         self._score = score_module or _score_default
 

@@ -40,11 +40,11 @@ class TestSheetCollectionServiceDocNone(unittest.TestCase):
         service = SheetCollectionService()
         self.assertEqual(service.list_collections(), [])
         self.assertEqual(service.list_sheets(), [])
-        self.assertEqual(service.list_all_sheets(), [])
+        self.assertEqual(service.list_sheets(placeholders=False), [])
         self.assertEqual(service.list_view_sheet_sets(), [])
 
-    def test_list_all_sheets_vide(self):
-        self.assertEqual(self.service.list_all_sheets(), [])
+    def test_list_sheets_sans_placeholders_vide(self):
+        self.assertEqual(self.service.list_sheets(placeholders=False), [])
 
     def test_list_view_sheet_sets_vide(self):
         self.assertEqual(self.service.list_view_sheet_sets(), [])

@@ -74,60 +74,24 @@ def _xaml_path():
 
 
 def _pick_folder():
-    """Ouvre un sélecteur de dossier. Retourne le chemin choisi, ou `None`
-    (annulation ou sélecteur indisponible hors Revit).
-
-    Ordre de repli : `pyrevit.forms.pick_folder` (intégration Revit), puis
-    `System.Windows.Forms.FolderBrowserDialog` (WinForms brut). Chaque
-    tentative est protégée : hors Revit/hors WPF, aucune ne doit lever.
-    """
+    """Sélecteur de dossier pyRevit. Retourne le chemin choisi, ou `None`
+    (annulation)."""
     try:
         from pyrevit import forms
-        chemin = forms.pick_folder()
-        if chemin:
-            return chemin
+        return forms.pick_folder() or None
     except Exception:
-        pass
-
-    try:
-        from System.Windows.Forms import FolderBrowserDialog, DialogResult
-        dlg = FolderBrowserDialog()
-        if dlg.ShowDialog() == DialogResult.OK:
-            return dlg.SelectedPath
-    except Exception:
-        pass
-
-    return None
+        return None
 
 
 def _pick_file(save=False, defaut=u''):
-    """Sélecteur de fichier `.json` (ouverture ou enregistrement).
-
-    Même ordre de repli que `_pick_folder` : `pyrevit.forms` d'abord, puis
-    WinForms brut. Retourne le chemin, ou `None` (annulation / hors Revit).
-    """
+    """Sélecteur de fichier `.json` pyRevit (ouverture ou enregistrement).
+    Retourne le chemin, ou `None` (annulation)."""
     try:
         from pyrevit import forms
-        chemin = (forms.save_file(file_ext='json', default_name=defaut)
-                  if save else forms.pick_file(file_ext='json'))
-        if chemin:
-            return chemin
+        return (forms.save_file(file_ext='json', default_name=defaut)
+                if save else forms.pick_file(file_ext='json')) or None
     except Exception:
-        pass
-
-    try:
-        from System.Windows.Forms import (SaveFileDialog, OpenFileDialog,
-                                          DialogResult)
-        dlg = SaveFileDialog() if save else OpenFileDialog()
-        dlg.Filter = 'Profil (*.json)|*.json'
-        if save and defaut:
-            dlg.FileName = defaut
-        if dlg.ShowDialog() == DialogResult.OK:
-            return dlg.FileName
-    except Exception:
-        pass
-
-    return None
+        return None
 
 
 class MainWindowView(BaseWindow):
@@ -157,28 +121,11 @@ class MainWindowView(BaseWindow):
         page_jeux = self._mount_page('JeuxPage.xaml', 'JeuxPageHost')
         self.wire_ordre_jeux(page_jeux)
 
-    # ------------------------------------------------------------------
-    # Charge une page de GUI/Views/pages/ comme arbre séparé et l'insère dans
-    # son ContentControl hôte du shell. Best-effort (silencieux) comme le
-    # reste du câblage : hors Revit / si l'hôte manque, ne lève pas.
-    # ------------------------------------------------------------------
-    def _load_page(self, filename):
-        from System.Windows.Markup import XamlReader
-        from System.IO import FileStream, FileMode, FileAccess
-        here = os.path.dirname(os.path.abspath(__file__))
-        button = os.path.abspath(os.path.join(here, '..', '..'))
-        path = os.path.join(button, 'GUI', 'Views', 'pages', filename)
-        stream = FileStream(path, FileMode.Open, FileAccess.Read)
-        try:
-            return XamlReader.Load(stream)
-        finally:
-            try:
-                stream.Close()
-            except Exception:
-                pass
-
     def _mount_page(self, filename, host_name):
-        """La page partage le DataContext du shell (le MainViewModel) : son
+        """Charge `GUI/Views/pages/<filename>` et l'insère dans son
+        ContentControl hôte du shell. Best-effort : ne lève pas.
+
+        La page partage le DataContext du shell (le MainViewModel) : son
         `{Binding Collections}` suit donc directement notify_property, sans
         VM intermédiaire ni pont de re-synchronisation.
 
@@ -191,7 +138,14 @@ class MainWindowView(BaseWindow):
         if host is None:
             return None
         try:
-            page = self._load_page(filename)
+            from System.Windows.Markup import XamlReader
+            from System.IO import FileStream, FileMode, FileAccess
+            path = os.path.join(os.path.dirname(_xaml_path()), 'pages', filename)
+            stream = FileStream(path, FileMode.Open, FileAccess.Read)
+            try:
+                page = XamlReader.Load(stream)
+            finally:
+                stream.Close()
             page.DataContext = self._vm
             host.Content = page
             return page

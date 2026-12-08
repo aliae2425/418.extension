@@ -15,8 +15,11 @@ _BUTTON = os.path.abspath(os.path.join(_HERE, '..'))
 if _BUTTON not in sys.path:
     sys.path.insert(0, _BUTTON)
 
-from lib.services.checks.NamingCheck import (
-    est_conforme, DEFAULT_VIEW_REGEX, DEFAULT_FAMILY_REGEX)
+from lib.config.AuditRules import DEFAULTS
+from lib.services.checks.NamingCheck import est_conforme
+
+DEFAULT_VIEW_REGEX = DEFAULTS[u'nommage'][u'vue_regex']
+DEFAULT_FAMILY_REGEX = DEFAULTS[u'nommage'][u'famille_regex']
 
 
 class TestNaming(unittest.TestCase):

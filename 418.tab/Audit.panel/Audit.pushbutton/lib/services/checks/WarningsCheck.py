@@ -14,21 +14,16 @@ except Exception:
     from lib.models import AuditIssue
     from lib.models import ThemeResult
 try:
-    from config.AuditRules import charger as _charger
+    from config.AuditRules import charger
 except Exception:
-    try:
-        from lib.config.AuditRules import charger as _charger
-    except Exception:
-        _charger = None
+    from lib.config.AuditRules import charger
 
 
 def gravite_pour(description, rules=None):
     """Critique si la description contient un des mots-clés de gravité (règles),
     sinon À revoir."""
     d = (description or u'').lower()
-    r = rules if rules is not None else (_charger() if _charger is not None else None)
-    mots = r.mots_critiques() if r is not None else []
-    for mot in mots:
+    for mot in (rules or charger()).mots_critiques():
         if mot in d:
             return CRITIQUE
     return A_REVOIR
@@ -62,8 +57,5 @@ class WarningsCheck(BaseCheck):
                 nom=desc, gravite=gravite_pour(desc, self._rules),
                 emplacement=u'Modèle', type_=u'Avertissement',
                 message=u'{} occurrence(s)'.format(n)))
-        # analyses laissé à None : le nombre total d'avertissements n'est pas
-        # une population comparable au compte groupé (issues distinctes par
-        # description) ; analyses=None fait afficher une barre 100% problème.
         return ThemeResult(cle=self.cle, libelle=self.libelle,
                            issues=issues)

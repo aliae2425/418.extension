@@ -46,8 +46,6 @@ NOM_DEFAUT = u'Défaut'
 DEFAUT = {
     'pattern_sheet': u'{numero}_{nom}',
     'pattern_set': u'{titre}',
-    'pattern_sheet_rows': u'[]',
-    'pattern_set_rows': u'[]',
     'pdf_setup_name': u'',
     'dwg_setup_name': u'',
     'create_subfolders': u'0',
@@ -82,7 +80,6 @@ class ProfileService(object):
 
     CLES = (
         'pattern_sheet', 'pattern_set',
-        'pattern_sheet_rows', 'pattern_set_rows',
         'pdf_setup_name', 'dwg_setup_name',
         'create_subfolders', 'separate_format_folders',
         'manual_combine_pdf',

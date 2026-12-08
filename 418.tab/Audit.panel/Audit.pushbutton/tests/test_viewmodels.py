@@ -34,7 +34,6 @@ class TestVM(unittest.TestCase):
                                  top_critiques=[AuditIssue(u'a', CRITIQUE)]))
         self.assertEqual(vm.Score, 72)
         self.assertEqual(vm.NbCritiques, 1)
-        self.assertTrue(len(vm.Verdict) > 0)
 
     def test_score_vm_nb_critiques_compte_les_vrais_critiques(self):
         # NbCritiques doit compter les CRITIQUE réels de tous les thèmes,
@@ -94,36 +93,12 @@ class TestVM(unittest.TestCase):
 
     def test_theme_card_vm(self):
         t = ThemeResult(cle=u'cad', libelle=u'CAD',
-                        issues=[AuditIssue(u'x', A_REVOIR)], analyses=10)
+                        issues=[AuditIssue(u'x', A_REVOIR)])
         card = ThemeCardVM(t)
         self.assertEqual(card.Libelle, u'CAD')
         self.assertEqual(card.Compte, 1)
         self.assertEqual(len(card.Rows), 1)
         self.assertFalse(card.EstDeplie)
-
-    def test_theme_card_vm_ratio_avec_analyses(self):
-        # 3 problèmes sur 10 éléments analysés -> ratio 30%, label « 3 / 10 »
-        t = ThemeResult(cle=u'purge', libelle=u'À purger',
-                        issues=[AuditIssue(u'a', A_REVOIR),
-                                AuditIssue(u'b', A_REVOIR),
-                                AuditIssue(u'c', A_REVOIR)],
-                        analyses=10)
-        card = ThemeCardVM(t)
-        self.assertEqual(card.Analyses, 10)
-        self.assertEqual(card.CompteLabel, u'3 / 10')
-        self.assertEqual(card.RatioProblemePct, 30.0)
-
-    def test_theme_card_vm_ratio_sans_analyses(self):
-        # analyses inconnu (None) -> label = compte seul, ratio saturé si compte > 0
-        t = ThemeResult(cle=u'warn', libelle=u'Avertissements',
-                        issues=[AuditIssue(u'a', A_REVOIR),
-                                AuditIssue(u'b', A_REVOIR),
-                                AuditIssue(u'c', A_REVOIR)],
-                        analyses=None)
-        card = ThemeCardVM(t)
-        self.assertIsNone(card.Analyses)
-        self.assertEqual(card.CompteLabel, u'3')
-        self.assertEqual(card.RatioProblemePct, 100.0)
 
 
 if __name__ == '__main__':

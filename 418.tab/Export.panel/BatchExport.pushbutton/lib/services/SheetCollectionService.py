@@ -11,17 +11,12 @@ try:
 except Exception:
     DB = None  # type: ignore
 
-# Tri NATUREL des numéros de feuille (`A9` avant `A10`). Un `sorted()` nu sur
-# la chaîne mettait `A10` devant `A9` et `100` devant `20` : c'était l'ordre
+# `all_sheets` trie déjà en ordre NATUREL (`A9` avant `A10`) : c'est l'ordre
 # d'impression des carnets. Cf. `services/ordre.py`.
 try:
-    from core.selection import cle_naturelle
+    from core.selection import all_sheets
 except Exception:
-    try:
-        from lib.core.selection import cle_naturelle
-    except Exception:
-        def cle_naturelle(texte):
-            return [texte or u'']
+    from lib.core.selection import all_sheets
 
 
 class SheetCollectionService(object):
@@ -30,10 +25,8 @@ class SheetCollectionService(object):
 
     - `list_collections()` : collections (`DB.SheetCollection`) avec comptage
       des `ViewSheet` associées.
-    - `list_sheets(collection_id=None)` : feuilles du document, filtrables
-      par collection.
-    - `list_all_sheets()` : toutes les feuilles (mode manuel), placeholders
-      exclus, triées par numéro.
+    - `list_sheets(collection_id=None, placeholders=True)` : feuilles du
+      document, filtrables par collection, triées par numéro.
     - `list_view_sheet_sets()` : sets d'impression (`DB.ViewSheetSet`).
 
     Tout accès Revit est protégé par `try/except`. Si `doc is None` (ou si
@@ -86,96 +79,29 @@ class SheetCollectionService(object):
     # Feuilles
     # ------------------------------------------------------------------
 
-    def list_sheets(self, collection_id=None):
+    def list_sheets(self, collection_id=None, placeholders=True):
         """Retourne `[{'Numero': unicode, 'Nom': unicode, 'CollectionId': ElementId, 'Elem': DB.ViewSheet}, ...]`.
 
         Si `collection_id` est `None`, retourne toutes les feuilles du document.
         Triées par numéro, en ordre naturel : c'est l'ordre d'impression par
         défaut, et la carte d'un jeu doit montrer ce qui sortira du carnet.
+        `placeholders=False` (mode manuel) exclut les feuilles placeholder,
+        qui n'ont pas de contenu exportable.
 
         La clé `'Elem'` (élément Revit brut) est exposée pour permettre à
         l'appelant de résoudre un nom projeté via `NamingService.resolve_for_element`
         sans aller-retour supplémentaire par Id.
         """
-        result = []
-        if DB is None or self._doc is None:
-            return result
+        if self._doc is None:
+            return []
         try:
-            sheets = DB.FilteredElementCollector(self._doc).OfClass(DB.ViewSheet).ToElements()
+            return [{'Numero': vs.SheetNumber, 'Nom': vs.Name,
+                     'CollectionId': vs.SheetCollectionId, 'Elem': vs}
+                    for vs in all_sheets(self._doc)
+                    if (collection_id is None or vs.SheetCollectionId == collection_id)
+                    and (placeholders or not vs.IsPlaceholder)]
         except Exception:
-            return result
-        for vs in sheets:
-            try:
-                vs_coll_id = getattr(vs, 'SheetCollectionId', None)
-            except Exception:
-                vs_coll_id = None
-            if collection_id is not None:
-                try:
-                    if vs_coll_id != collection_id:
-                        continue
-                except Exception:
-                    continue
-            try:
-                numero = vs.SheetNumber
-            except Exception:
-                numero = ''
-            try:
-                nom = vs.Name
-            except Exception:
-                nom = ''
-            result.append({'Numero': numero, 'Nom': nom, 'CollectionId': vs_coll_id, 'Elem': vs})
-        return self._tri_naturel(result)
-
-    # ------------------------------------------------------------------
-    # Mode « feuille par feuille » (manuel) : toutes les feuilles + sets d'impression
-    # ------------------------------------------------------------------
-
-    def list_all_sheets(self):
-        """Retourne `[{'Numero': unicode, 'Nom': unicode, 'CollectionId': ElementId, 'Elem': DB.ViewSheet}, ...]`
-        pour TOUTES les `ViewSheet` du document (mode manuel), triées par
-        `SheetNumber`.
-
-        Exclut les feuilles placeholder (`IsPlaceholder`), qui n'ont pas de
-        contenu exportable. `doc=None` (ou API Revit indisponible) -> `[]`,
-        jamais d'exception.
-        """
-        result = []
-        if DB is None or self._doc is None:
-            return result
-        try:
-            sheets = DB.FilteredElementCollector(self._doc).OfClass(DB.ViewSheet).ToElements()
-        except Exception:
-            return result
-        for vs in sheets:
-            try:
-                if getattr(vs, 'IsPlaceholder', False):
-                    continue
-            except Exception:
-                pass
-            try:
-                vs_coll_id = getattr(vs, 'SheetCollectionId', None)
-            except Exception:
-                vs_coll_id = None
-            try:
-                numero = vs.SheetNumber
-            except Exception:
-                numero = ''
-            try:
-                nom = vs.Name
-            except Exception:
-                nom = ''
-            result.append({'Numero': numero, 'Nom': nom, 'CollectionId': vs_coll_id, 'Elem': vs})
-        return self._tri_naturel(result)
-
-    @staticmethod
-    def _tri_naturel(descripteurs):
-        """Trie des descripteurs de feuille par `'Numero'`, en ordre naturel.
-        Ne lève jamais : un tri qui échoue rend la liste telle quelle."""
-        try:
-            return sorted(descripteurs,
-                          key=lambda s: cle_naturelle(s.get('Numero') or u''))
-        except Exception:
-            return descripteurs
+            return []
 
     def list_view_sheet_sets(self):
         """Retourne `[{'Nom': unicode, 'SheetIds': set(unicode)}, ...]` pour

@@ -28,10 +28,8 @@ class CadImportsCheck(BaseCheck):
         if doc is None or FilteredElementCollector is None:
             return ThemeResult(cle=self.cle, libelle=self.libelle, issues=[])
         issues = []
-        analyses = 0
         try:
             for inst in FilteredElementCollector(doc).OfClass(ImportInstance):
-                analyses += 1
                 try:
                     est_lie = bool(inst.IsLinked)
                 except Exception:
@@ -65,4 +63,4 @@ class CadImportsCheck(BaseCheck):
                                disponible=False,
                                message=u'Collecte CAD indisponible : {}'.format(e))
         return ThemeResult(cle=self.cle, libelle=self.libelle,
-                           issues=issues, analyses=analyses)
+                           issues=issues)

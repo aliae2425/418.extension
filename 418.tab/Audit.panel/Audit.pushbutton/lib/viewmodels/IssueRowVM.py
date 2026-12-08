@@ -23,10 +23,7 @@ except Exception:
 
 class IssueRowVM(BaseViewModel):
     def __init__(self, issue, on_selectionner=None):
-        try:
-            super(IssueRowVM, self).__init__()
-        except Exception:
-            pass
+        super(IssueRowVM, self).__init__()
         self._i = issue
         self.selectionner_cmd = (
             RelayCommand(lambda p: on_selectionner(self.ElementId))

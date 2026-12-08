@@ -31,10 +31,7 @@ except Exception:
 
 class MainViewModel(BaseViewModel):
     def __init__(self, doc=None, runner=None):
-        try:
-            super(MainViewModel, self).__init__()
-        except Exception:
-            pass
+        super(MainViewModel, self).__init__()
         self._doc = doc
         self._runner = runner or AuditRunner()
         self._resultat = None
@@ -42,7 +39,6 @@ class MainViewModel(BaseViewModel):
         self.ScoreVM = None
         self.Cartes = []
         self.TopCritiques = []
-        self.Meta = {}
         # Fournie par la View (fenêtre.Close) après chargement du XAML.
         self.on_fermer = None
         self.relancer_cmd = RelayCommand(lambda p: self.lancer_audit()) if RelayCommand else None
@@ -66,8 +62,7 @@ class MainViewModel(BaseViewModel):
         self.ScoreVM = ScoreVM(res)
         self.Cartes = [ThemeCardVM(t, on_selectionner=self._selectionner_et_fermer) for t in res.themes]
         self.TopCritiques = [IssueRowVM(i, on_selectionner=self._selectionner_et_fermer) for i in res.top_critiques]
-        self.Meta = res.meta
-        for prop in ('ScoreVM', 'Cartes', 'TopCritiques', 'Meta'):
+        for prop in ('ScoreVM', 'Cartes', 'TopCritiques'):
             try:
                 self.notify_property(prop)
             except Exception:

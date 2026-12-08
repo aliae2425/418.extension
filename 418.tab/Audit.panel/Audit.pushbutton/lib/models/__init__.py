@@ -33,12 +33,11 @@ class AuditIssue(object):
 
 
 class ThemeResult(object):
-    def __init__(self, cle, libelle, issues=None, analyses=None,
+    def __init__(self, cle, libelle, issues=None,
                  disponible=True, message=u''):
         self.cle = cle
         self.libelle = libelle
         self.issues = list(issues) if issues else []
-        self.analyses = analyses
         self.disponible = disponible
         self.message = message
 
