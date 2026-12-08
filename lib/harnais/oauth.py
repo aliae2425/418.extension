@@ -44,9 +44,11 @@ except ImportError:                    # IronPython 2.7
 try:
     from core.journal import journal
     from harnais import secrets
+    from harnais.outils import detail_http
 except Exception:
     from lib.core.journal import journal
     from lib.harnais import secrets
+    from lib.harnais.outils import detail_http
 
 _log = journal('oauth')
 
@@ -82,16 +84,6 @@ class ErreurOAuth(Exception):
 
 
 # --- état ------------------------------------------------------------------
-
-def pret():
-    """Une session utilisable ici et maintenant ?"""
-    jetons = secrets.jetons()
-    if not jetons.get('access_token'):
-        return False
-    # Expiré mais rafraîchissable : utilisable quand même. Dire non ici
-    # renverrait l'architecte au navigateur pour rien.
-    return not _doit_rafraichir(jetons) or bool(jetons.get('refresh_token'))
-
 
 def etat():
     """Ce qu'on sait de la session SANS toucher au réseau.
@@ -278,7 +270,7 @@ def _demander_jetons(corps):
     try:
         brut = urlopen(requete, timeout=30).read().decode('utf-8')
     except HTTPError as e:
-        raise ErreurOAuth(_detail(e))
+        raise ErreurOAuth(detail_http(e))
     except URLError as e:
         raise ErreurOAuth('auth.openai.com injoignable — {0}'.format(
             getattr(e, 'reason', e)))
@@ -341,7 +333,7 @@ def diffuser(corps, sur_ligne, timeout=180):
         return _lire_flux(corps, jetons, sur_ligne, timeout)
     except HTTPError as e:
         if e.code != 401 or not jetons.get('refresh_token'):
-            raise ErreurOAuth(_detail(e))
+            raise ErreurOAuth(detail_http(e))
         # Un 401 malgré la marge : l'horloge a dérivé, ou le jeton a été
         # révoqué ailleurs. Un seul réessai, jamais deux.
         _log.info('401 — rafraîchissement puis réessai')
@@ -379,23 +371,6 @@ def _lire_flux(corps, jetons, sur_ligne, timeout):
             pass
     _log.debug('flux terminé, %d évènements', lignes)
     return lignes
-
-
-def _detail(erreur):
-    """``HTTPError`` → « HTTP 400 — <message de l'API> »."""
-    code = getattr(erreur, 'code', '?')
-    try:
-        corps = json.loads(erreur.read().decode('utf-8'))
-    except Exception:
-        return 'HTTP {0} — {1}'.format(code, getattr(erreur, 'reason', '') or '')
-    if not isinstance(corps, dict):
-        corps = {}
-    contenu = corps.get('error')
-    texte = lambda v: isinstance(v, type(''))        # noqa: E731
-    message = (corps.get('error_description')
-               or (contenu if texte(contenu) else (contenu or {}).get('message'))
-               or (corps.get('detail') if texte(corps.get('detail')) else ''))
-    return 'HTTP {0} — {1}'.format(code, message or 'sans détail')
 
 
 # --- la boucle locale ------------------------------------------------------

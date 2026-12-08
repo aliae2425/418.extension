@@ -33,10 +33,6 @@ except Exception:
 
 _log = journal('outils')
 
-# Un modèle qui boucle brûle l'abonnement en silence : le plafond n'est pas
-# une précaution, c'est le garde-fou.
-TOURS_MAX = 5
-
 # Une vue chargée ou un catalogue de familles dépasse largement ce que la
 # requête suivante peut porter. On tronque avant de renvoyer, jamais après.
 LIMITE_SORTIE = 6000
@@ -115,8 +111,7 @@ def detail_http(erreur):
     l'endpoint (``error.message``, ``error_description``, ``detail``) ; sans
     ce tri, l'appelant reçoit le corps JSON brut ou juste un code nu.
 
-    Vivait dans ``chat_syntaxe``, supprimé avec le reste du harnais WPF. Posé
-    ici, chez son seul consommateur, plutôt que gardé dans un module à part.
+    Sert aussi à ``oauth``.
     """
     code = getattr(erreur, 'code', '?')
     try:

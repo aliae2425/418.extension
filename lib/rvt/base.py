@@ -265,25 +265,8 @@ def categorie_par_nom(doc, nom):
 
 # --- transactions ---------------------------------------------------------
 
-class transaction(object):
-    """``with transaction(doc, 'nom'):`` — un seul Ctrl+Z pour tout le bloc.
-
-    Le socle a déjà ``core.transaction``, mais il importe Revit sans garde et
-    ne vit pas dans ce paquet. Celle-ci annule sur exception, ce qui est le
-    comportement qu'on veut ici : un outil qui échoue à mi-chemin ne doit
-    pas laisser la maquette à moitié modifiée.
-    """
-
-    def __init__(self, doc, nom):
-        self._transaction = DB.Transaction(doc, nom)
-
-    def __enter__(self):
-        self._transaction.Start()
-        return self._transaction
-
-    def __exit__(self, type_, valeur, trace):
-        if type_ is None:
-            self._transaction.Commit()
-        else:
-            self._transaction.RollBack()
-        return False
+# Une seule implémentation : celle du socle, qui annule sur exception.
+try:
+    from core.transaction import revit_transaction as transaction
+except Exception:
+    from lib.core.transaction import revit_transaction as transaction

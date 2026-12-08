@@ -45,9 +45,11 @@ except Exception:
 try:
     from ui.helpers.UIResourceLoader import UIResourceLoader
     from ui.helpers.DarkMode import is_dark
+    from ui.helpers.webview import controle_webview
 except Exception:
     from lib.ui.helpers.UIResourceLoader import UIResourceLoader
     from lib.ui.helpers.DarkMode import is_dark
+    from lib.ui.helpers.webview import controle_webview
 
 _log = journal('volet')
 
@@ -102,7 +104,8 @@ class OpenArchiPanel(forms.WPFPanel):
             _log.exception('montage du volet')
 
     def _creer(self):
-        vue = _controle(os.path.join(AppPaths().data_dir(), PROFIL))
+        vue = controle_webview(
+            None, os.path.join(AppPaths().data_dir(), PROFIL))
         self.Hote.Child = vue
         self._vue = vue
         vue.CoreWebView2InitializationCompleted += self._sur_init
@@ -246,14 +249,6 @@ class OpenArchiPanel(forms.WPFPanel):
 
         def _courir():
             try:
-                # Avant de dire ce qui est branché, remettre d'aplomb ce qui
-                # ne l'est pas : une clé Anthropic rangée dans la case OpenAI
-                # se présenterait chez OpenAI, qui répond 401 sans dire
-                # pourquoi. Sans ça il faudrait un `/logout` à l'aveugle.
-                secrets.reparer()
-            except Exception:
-                _log.exception('remise en place des clés')
-            try:
                 lu = oauth.verifier()
             except Exception:
                 _log.exception('vérification de la session')
@@ -336,31 +331,3 @@ class OpenArchiPanel(forms.WPFPanel):
                 ensure_ascii=False))
         except Exception:
             _log.exception('envoi de %s', evenement)
-
-
-def _controle(dossier_profil):
-    """Un WebView2 prêt à initialiser.
-
-    Les assemblies `Microsoft.Web.WebView2.*` sont livrées AVEC Revit 2026 et
-    déjà chargées dans le process : rien à embarquer, et vendoriser une autre
-    version serait un conflit (CoreCLR 2026, plus de binding redirect).
-    """
-    import clr
-    try:
-        clr.AddReference('Microsoft.Web.WebView2.Wpf')
-        clr.AddReference('Microsoft.Web.WebView2.Core')
-    except Exception:
-        from System import AppDomain
-        for nom in ('Microsoft.Web.WebView2.Wpf.dll',
-                    'Microsoft.Web.WebView2.Core.dll'):
-            clr.AddReferenceToFileAndPath(os.path.join(
-                AppDomain.CurrentDomain.BaseDirectory, nom))
-    from Microsoft.Web.WebView2.Wpf import (WebView2,
-                                            CoreWebView2CreationProperties)
-    proprietes = CoreWebView2CreationProperties()
-    # Sans dossier explicite, WebView2 écrit à côté de Revit.exe — non
-    # inscriptible pour un utilisateur standard, et l'init échoue sans message.
-    proprietes.UserDataFolder = dossier_profil
-    vue = WebView2()
-    vue.CreationProperties = proprietes
-    return vue

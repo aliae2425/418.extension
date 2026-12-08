@@ -72,11 +72,6 @@ class TestEtat(_Bac):
         self.poser(expire=time.time() + oauth.MARGE / 2)
         self.assertTrue(oauth.etat()['expire'])
 
-    def test_pret_suit_letat(self):
-        self.assertFalse(oauth.pret())
-        self.poser()
-        self.assertTrue(oauth.pret())
-
 
 class TestVerifier(_Bac):
     """`verifier()` est la différence entre « un jeton existe » et « un jeton

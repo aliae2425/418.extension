@@ -112,39 +112,6 @@ def _fiche(fournisseur):
     return FOURNISSEURS.get(fournisseur or 'openai') or FOURNISSEURS['openai']
 
 
-def reparer():
-    """Remet d'aplomb une clé rangée dans la mauvaise case.
-
-    `poser_cle` a longtemps ignoré le fournisseur : toute clé partait dans la
-    case OpenAI. Une clé Anthropic s'y retrouvait muette — le volet la croyait
-    OpenAI, l'envoyait chez OpenAI, et le 401 ne disait rien de ça.
-
-    Rien à faire à la main : on la remet où elle va, au montage du volet.
-    """
-    charge = _lire()
-    bouge = []
-    for nom, fiche in FOURNISSEURS.items():
-        valeur = (charge.get(fiche['champ']) or '').strip()
-        if not valeur:
-            continue
-        vraie = _maison(valeur, nom)
-        if vraie == nom:
-            continue
-        # On n'écrase pas une clé déjà en place : elle a été posée exprès.
-        cible = FOURNISSEURS[vraie]['champ']
-        if (charge.get(cible) or '').strip():
-            _log.warning('clé %s mal rangée, mais %s en a déjà une : laissée',
-                         vraie, vraie)
-            continue
-        charge[cible] = valeur
-        del charge[fiche['champ']]
-        bouge.append('%s -> %s' % (nom, vraie))
-    if bouge:
-        _ecrire(charge)
-        _log.info('clés remises en place : %s', ', '.join(bouge))
-    return bouge
-
-
 def cle(fournisseur='openai'):
     """La clé à employer, ``''`` s'il n'y en a aucune. Le fichier d'abord."""
     fiche = _fiche(fournisseur)

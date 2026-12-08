@@ -109,11 +109,6 @@
                            M20 12 H22
                            M20 16 a2 2 0 0 1 -2 2 H8.828 a2 2 0 0 0 -1.414 0.586 l-2.202 2.202 A0.71 0.71 0 0 1 4 20.286 V8 a2 2 0 0 1 2 -2 h12 a2 2 0 0 1 2 2 Z"/>
 
-    <!-- lucide: arrow-up — envoi d'un message dans le chat -->
-    <PathGeometry x:Key="IconEnvoyer"
-                  Figures="M5 12 L12 5 L19 12
-                           M12 19 V5"/>
-
     <!-- ===================================================================
          Boutons du ruban.
 

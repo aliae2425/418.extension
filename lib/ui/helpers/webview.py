@@ -13,17 +13,21 @@ def controle_webview(url, dossier_donnees):
 
     WebView2 est un contrôle à HWND : la fenêtre hôte ne doit PAS avoir
     `AllowsTransparency="True"`, sinon il ne s'affiche pas (airspace).
+
+    `url` à ``None`` : l'appelant navigue lui-même une fois le cœur prêt.
     """
     import clr
     try:
         clr.AddReference('Microsoft.Web.WebView2.Wpf')
+        clr.AddReference('Microsoft.Web.WebView2.Core')
     except Exception:
-        # Résolution par nom refusée : on va chercher la DLL dans le dossier
+        # Résolution par nom refusée : on va chercher les DLL dans le dossier
         # d'installation de Revit, sans coder en dur le numéro de version.
         from System import AppDomain
-        clr.AddReferenceToFileAndPath(os.path.join(
-            AppDomain.CurrentDomain.BaseDirectory,
-            'Microsoft.Web.WebView2.Wpf.dll'))
+        for nom in ('Microsoft.Web.WebView2.Wpf.dll',
+                    'Microsoft.Web.WebView2.Core.dll'):
+            clr.AddReferenceToFileAndPath(os.path.join(
+                AppDomain.CurrentDomain.BaseDirectory, nom))
     from Microsoft.Web.WebView2.Wpf import (WebView2,
                                             CoreWebView2CreationProperties)
     from System import Uri
@@ -36,7 +40,8 @@ def controle_webview(url, dossier_donnees):
     vue = WebView2()
     vue.CreationProperties = proprietes
     vue.CoreWebView2InitializationCompleted += _liens_externes
-    vue.Source = Uri(url)
+    if url:
+        vue.Source = Uri(url)
     return vue
 
 

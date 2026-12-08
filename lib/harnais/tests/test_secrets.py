@@ -172,42 +172,5 @@ class TestMaisonParPrefixe(_Bac):
         self.assertEqual('', secrets.poser_cle('  '))
 
 
-class TestReparer(_Bac):
-    """Les clés déjà mal rangées se remettent seules en place."""
-
-    def setUp(self):
-        _Bac.setUp(self)
-        os.environ.pop('ANTHROPIC_API_KEY', None)
-
-    def _ecrire_brut(self, charge):
-        # On contourne `poser_cle` exprès : on reproduit le fichier tel que
-        # l'ancienne version l'a laissé sur les postes.
-        secrets._ecrire(charge)
-
-    def test_une_cle_ant_dans_la_case_openai_est_deplacee(self):
-        self._ecrire_brut({'cle': 'sk-ant-zzz'})
-        self.assertEqual(['openai -> anthropic'], secrets.reparer())
-        self.assertEqual('', secrets.cle('openai'))
-        self.assertEqual('sk-ant-zzz', secrets.cle('anthropic'))
-
-    def test_rien_a_faire_ne_touche_a_rien(self):
-        self._ecrire_brut({'cle': 'sk-zzz', 'cle_anthropic': 'sk-ant-zzz'})
-        self.assertEqual([], secrets.reparer())
-        self.assertEqual('sk-zzz', secrets.cle('openai'))
-        self.assertEqual('sk-ant-zzz', secrets.cle('anthropic'))
-
-    def test_une_cle_anthropic_deja_posee_n_est_PAS_ecrasee(self):
-        # Celle-là a été posée exprès ; la mal rangée reste où elle est
-        # plutôt que de détruire une clé valide.
-        self._ecrire_brut({'cle': 'sk-ant-vieille',
-                           'cle_anthropic': 'sk-ant-bonne'})
-        self.assertEqual([], secrets.reparer())
-        self.assertEqual('sk-ant-bonne', secrets.cle('anthropic'))
-
-    def test_un_fichier_vide_ne_leve_pas(self):
-        self.assertEqual([], secrets.reparer())
-
-
-
 if __name__ == '__main__':
     unittest.main()
