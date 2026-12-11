@@ -41,6 +41,9 @@ Tapez `/` : la liste s'ouvre et se filtre à la frappe. **Tab** complète.
 | `/model <nom>` | imposer un modèle à la main, sur la connexion active |
 | `/logout` | tout fermer : session **et** clés |
 | `/logout <fournisseur>` | n'en fermer qu'une — les autres tiennent |
+| `/nouveau`, `/clear` | nouvelle conversation : fil et contexte vidés, connexions gardées |
+
+En bas à droite, la jauge affiche le contexte compté par le fournisseur (jetons d'entrée, cache compris, plus la dernière sortie). Avant la première réponse, c'est une estimation, préfixée de `≈`. À 1 M, la conversation est résumée par le modèle avant de repartir.
 | `/aide` | lister les commandes |
 
 **Entrée** envoie · **Maj+Entrée** saute une ligne · **↑ ↓** rappellent ce qui
@@ -164,6 +167,28 @@ l'expose, apparaît dans un bloc à dérouler.
 
 **Stop** interrompt en cours de route, y compris pendant un appel d'outil.
 
+### Pièces jointes
+
+**Glissez des fichiers sur le volet** : ils s'attachent au prochain message,
+listés au-dessus de la saisie — un **×** retire chacun. **Ctrl+V** d'une
+capture d'écran dans la saisie fait de même pour une image.
+
+Le modèle ne les reçoit pas tous pareil :
+
+| | ce qui part |
+|---|---|
+| **image** — png, jpg, gif, webp | l'image elle-même : le modèle la **voit**. Réduite à 1 568 px de côté long au-delà. Glissée depuis le disque, son chemin part aussi |
+| **tout le reste** — dwg, pdf, ifc, xlsx… | son **chemin local**, en texte (« Fichiers joints (chemins locaux) : … »). Le modèle agit dessus avec ses outils, `revit_lier_dwg` par exemple — il ne lit pas le contenu |
+
+Les images restent dans la conversation, mais seules celles des **3 derniers
+messages** repartent à chaque tour ; les plus anciennes deviennent une ligne
+« [image retirée de l'historique : …] ».
+
+**Bornes** : 10 images par message, 20 Mo par image. Au-delà, le volet le dit
+et n'attache pas. Un fichier dont l'hôte ne rend pas le chemin (runtime
+WebView2 trop ancien, page hors Revit) est refusé avec un message — collez
+alors son chemin à la main.
+
 ---
 
 ## Quand ça ne va pas
@@ -182,5 +207,4 @@ l'expose, apparaît dans un bloc à dérouler.
 - **56 outils sur 57 n'ont jamais tourné dans Revit** — c'est le risque n°1,
   pas une formalité ;
 - la conversation ne survit pas à un rechargement de la page ;
-- pas de pièces jointes — l'ancien volet WPF en avait, celui-ci pas encore ;
 - pas de coloration syntaxique dans les blocs de code.

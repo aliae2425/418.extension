@@ -140,5 +140,27 @@ class TestTroncature(unittest.TestCase):
         self.assertIn('aucun filtre', revit_outils._tronquer(long, False))
         self.assertIn('restreindre', revit_outils._tronquer(long, True))
 
+
+class _ErreurHTTP(object):
+    def __init__(self, code, corps):
+        self.code, self._corps = code, corps
+
+    def read(self):
+        return json.dumps(self._corps).encode('utf-8')
+
+
+class TestDetailHTTP(unittest.TestCase):
+    def test_le_refus_de_nos_routes_arrive_au_modele(self):
+        # Vu en vrai : « HTTP 400 — sans détail », et le modèle réessayait
+        # vingt fois le même id sans savoir pourquoi.
+        detail = revit_outils.detail_http(
+            _ErreurHTTP(400, {'erreur': 'catégorie introuvable : Variantes'}))
+        self.assertEqual(detail, 'HTTP 400 — catégorie introuvable : Variantes')
+
+    def test_les_formes_des_fournisseurs_restent_lues(self):
+        detail = revit_outils.detail_http(
+            _ErreurHTTP(401, {'error': {'message': 'clé invalide'}}))
+        self.assertEqual(detail, 'HTTP 401 — clé invalide')
+
 if __name__ == '__main__':
     unittest.main()

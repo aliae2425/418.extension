@@ -64,7 +64,8 @@ def charger_outils():
     familles = ('requete', 'vues', 'feuilles', 'parametres', 'familles',
                 'graphismes', 'pieces', 'nomenclatures', 'audit',
                 'materiaux', 'geometrie', 'organisation', 'annotation',
-                'creation', 'modification', 'reseaux', 'export', 'document')
+                'creation', 'modification', 'reseaux', 'export', 'document',
+                'maison')
     charges = []
     for famille in familles:
         try:
@@ -156,8 +157,30 @@ def jeton():
     exactement la frontière qu'on veut — le volet l'a, le reste du réseau non.
     """
     if not _JETON:
-        _JETON.append(binascii.hexlify(os.urandom(24)).decode('ascii'))
+        _JETON.append(_jeton_du_process())
     return _JETON[0]
+
+
+def _jeton_du_process():
+    """Le jeton rangé sur l'AppDomain, tiré s'il n'y est pas encore.
+
+    Un Reload pyRevit rejoue startup.py dans un NOUVEAU moteur : les routes
+    sont réenregistrées avec un module `rvt` neuf, alors que le volet vivant
+    garde l'ancien. Deux listes `_JETON`, deux jetons, et tout irréversible
+    répondait 403. L'AppDomain est le seul endroit que les deux voient.
+    Hors Revit (tests), pas d'AppDomain : le jeton reste celui du module.
+    """
+    neuf = binascii.hexlify(os.urandom(24)).decode('ascii')
+    try:
+        from System import AppDomain
+    except Exception:
+        return neuf
+    domaine = AppDomain.CurrentDomain
+    deja = domaine.GetData('418.jeton')
+    if deja:
+        return '{0}'.format(deja)
+    domaine.SetData('418.jeton', neuf)
+    return neuf
 
 
 def _barrage(request, nom, arguments):

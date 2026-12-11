@@ -45,6 +45,16 @@ def controle_webview(url, dossier_donnees):
     return vue
 
 
+def chemins_joints(objets):
+    """Les chemins absolus des fichiers glissés sur la page, DANS L'ORDRE.
+
+    `objets` : `args.AdditionalObjects` d'un `WebMessageReceived` — des
+    `CoreWebView2File`, dont seul `.Path` nous intéresse. Un objet sans
+    chemin rend `''` plutôt que de disparaître : la page apparie par rang.
+    """
+    return [getattr(o, 'Path', None) or '' for o in (objets if objets is not None else [])]
+
+
 def _liens_externes(vue, args):
     """`target="_blank"` : le navigateur par défaut, pas une popup Edge."""
     if not args.IsSuccess:

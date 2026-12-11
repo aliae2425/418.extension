@@ -122,7 +122,11 @@ def detail_http(erreur):
         corps = {}
     contenu = corps.get('error')
     texte = lambda v: isinstance(v, type(''))       # noqa: E731
-    message = (corps.get('error_description') or
+    # `erreur` : la forme que rendent nos propres routes /418/. Sans elle, le
+    # modèle ne recevait que « HTTP 400 — sans détail » et réessayait à
+    # l'aveugle la même demande.
+    message = ((corps.get('erreur') if texte(corps.get('erreur')) else '') or
+               corps.get('error_description') or
                (contenu if texte(contenu) else (contenu or {}).get('message')) or
                (corps.get('detail') if texte(corps.get('detail')) else ''))
     return 'HTTP {0} — {1}'.format(code, message or 'sans détail')

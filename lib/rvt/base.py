@@ -36,9 +36,19 @@ def element_id(brut):
     if isinstance(brut, DB.ElementId):
         return brut
     try:
-        return DB.ElementId(int(brut))
+        entier = int(brut)
     except (TypeError, ValueError):
         raise ErreurOutil('identifiant illisible : {0}'.format(brut))
+    # Revit 2026 n'a plus que le constructeur Int64 : un `int` IronPython
+    # (Int32) n'y trouve pas de surcharge et lève TypeError — ce qui passait
+    # pour « identifiant illisible » sur des ids parfaitement valides.
+    from System import Int64
+    try:
+        return DB.ElementId(Int64(entier))
+    except Exception as e:
+        # Le message d'origine, pas un « illisible » qui ment sur la cause.
+        raise ErreurOutil('ElementId({0}) refusé par Revit : {1}: {2}'.format(
+            entier, type(e).__name__, e))
 
 
 def nom_element(element):

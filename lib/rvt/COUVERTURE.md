@@ -337,3 +337,17 @@ handler et un `ExternalEvent` entre toutes ses requêtes ; deux appels
 simultanés se marchent dessus dans le contexte d'API. Le verrou de
 `core/revit_outils.py` ne protège que de nous — un client MCP externe qui
 tape le même serveur rouvre la course.
+
+## Boutons 418 (`outils/maison.py`)
+
+La logique des boutons du ruban, appelée sans leurs fenêtres. `lib/core` s'importe tel quel ; les services rangés dans un bouton passent par `rvt/bundles.py`.
+
+| bouton | outil | Testé |
+|---|---|---|
+| Aligner (8 boutons) | `revit_aligner` | [ ] |
+| Renommer feuilles / vues / jeux | `revit_renommer` (aperçu par défaut) | [ ] |
+| Dupliquer feuilles | `revit_dupliquer_feuilles` | [ ] |
+| Dupliquer vues | `revit_dupliquer_vues` | [ ] |
+| Audit | `revit_audit` | [ ] |
+| Export (par jeu) | `revit_export_lot` — irréversible | [ ] |
+| Dupliquer jeu, Matériaux, ImageCrop, SvgImport | — (non exposés) | |

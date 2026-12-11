@@ -97,7 +97,7 @@ class TestBarrage(unittest.TestCase):
 class TestPerimetre(unittest.TestCase):
     """Le barrage ne vise QUE l'irréversible — la lecture reste ouverte."""
 
-    def test_quatre_outils_irreversibles(self):
+    def test_cinq_outils_irreversibles(self):
         import rvt.registre as registre
         rvt.charger_outils()
         noms = registre.irreversibles()
@@ -105,7 +105,8 @@ class TestPerimetre(unittest.TestCase):
         self.assertIn('revit_synchroniser', noms)
         # Si ce compte bouge, c'est que quelqu'un a ajouté un outil
         # irréversible : qu'il relise ce fichier avant de le livrer.
-        self.assertEqual(4, len(noms), 'irréversibles : {0}'.format(noms))
+        self.assertIn('revit_export_lot', noms)
+        self.assertEqual(5, len(noms), 'irréversibles : {0}'.format(noms))
 
 
 if __name__ == '__main__':

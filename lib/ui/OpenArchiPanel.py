@@ -45,11 +45,11 @@ except Exception:
 try:
     from ui.helpers.UIResourceLoader import UIResourceLoader
     from ui.helpers.DarkMode import is_dark
-    from ui.helpers.webview import controle_webview
+    from ui.helpers.webview import controle_webview, chemins_joints
 except Exception:
     from lib.ui.helpers.UIResourceLoader import UIResourceLoader
     from lib.ui.helpers.DarkMode import is_dark
-    from lib.ui.helpers.webview import controle_webview
+    from lib.ui.helpers.webview import controle_webview, chemins_joints
 
 _log = journal('volet')
 
@@ -177,6 +177,8 @@ class OpenArchiPanel(forms.WPFPanel):
         except Exception:
             return _log.exception('message illisible')
         try:
+            if message.get('ordre') == 'chemins':
+                return self._chemins(message, args)
             self._ordre(message)
         except Exception:
             _log.exception('ordre %s', message.get('ordre'))
@@ -230,6 +232,51 @@ class OpenArchiPanel(forms.WPFPanel):
             _log.error('interface : %s', message.get('message'))
         else:
             _log.warning('ordre inconnu : %s', ordre)
+
+    def _chemins(self, message, args):
+        """Les chemins des fichiers lâchés sur la page.
+
+        La page ne voit qu'un nom ; le chemin ne traverse que par
+        `postMessageWithAdditionalObjects`, en `CoreWebView2File`. Un
+        runtime qui ne les porte pas rend une liste vide : la page le dit.
+        """
+        chemins = chemins_joints(getattr(args, 'AdditionalObjects', None))
+        _log.info('pièces jointes : %s', ', '.join(chemins) or 'aucune')
+        self._poster('reponse', {'ref': message.get('ref'), 'sortie': chemins})
+        self._premier_plan()
+
+    def _premier_plan(self):
+        """Ramène Revit devant, focus dans le volet, après un dépôt.
+
+        Le glisser part de l'Explorateur, qui garde le premier plan : sans
+        ça il fallait recliquer dans Revit avant de taper. `SetForegroundWindow`
+        seul est refusé par Windows à un process qui n'a pas la dernière
+        entrée — d'où le raccord de file d'entrée avec la fenêtre devant.
+        La racine de NOTRE fenêtre, pas `MainWindowHandle` : le volet peut
+        flotter hors de la fenêtre principale.
+        """
+        try:
+            import ctypes
+            from System.Windows.Interop import HwndSource
+            u32 = ctypes.windll.user32
+            source = HwndSource.FromVisual(self._vue)
+            if source is None:
+                return
+            nous = u32.GetAncestor(ctypes.c_void_p(source.Handle.ToInt64()), 2)
+            devant = u32.GetForegroundWindow()
+            if devant == nous:
+                return self._vue.Focus()
+            fil_devant = u32.GetWindowThreadProcessId(devant, None)
+            fil_nous = ctypes.windll.kernel32.GetCurrentThreadId()
+            u32.AttachThreadInput(fil_devant, fil_nous, True)
+            try:
+                u32.SetForegroundWindow(nous)
+                u32.BringWindowToTop(nous)
+            finally:
+                u32.AttachThreadInput(fil_devant, fil_nous, False)
+            self._vue.Focus()
+        except Exception:
+            _log.exception('retour au premier plan après dépôt')
 
     # --- l'état de la connexion -------------------------------------------
 

@@ -519,6 +519,80 @@ details.raisonnement .corps { padding-bottom: var(--e1); }
   white-space: nowrap;
 }
 
+/* --- pièces jointes ----------------------------------------------------------
+   En attente au-dessus de la saisie, puis en vignettes dans la bulle. */
+
+#joints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+  padding: var(--e2) var(--e3) 0;
+  border-top: 1px solid var(--trait);
+  background: var(--fond);
+}
+#joints[hidden] { display: none; }
+#joints:not([hidden]) + #barre { border-top: none; }
+
+.joint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  max-width: 100%;
+  padding: 2px 2px 2px var(--e1);
+  border: 1px solid var(--trait);
+  border-radius: var(--r-petit);
+  background: var(--carte);
+  color: var(--texte);
+  font-size: var(--t-petit);
+}
+.joint img {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: var(--r-petit);
+}
+.joint .nom {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.joint button {
+  border: none;
+  background: none;
+  color: var(--texte-faible);
+  font: inherit;
+  font-size: var(--t-base);
+  line-height: 1;
+  padding: 0 var(--e1);
+  cursor: pointer;
+}
+.joint button:hover { color: var(--erreur); }
+
+.bulle.moi .pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e1);
+  margin-top: var(--e1);
+}
+.bulle.moi .pieces img {
+  display: block;
+  max-width: 96px;
+  max-height: 96px;
+  border-radius: var(--r-petit);
+}
+.bulle.moi .pieces .fichier {
+  width: 100%;
+  font-size: var(--t-petit);
+  opacity: .85;
+}
+
+/* Un fichier survole le volet : le fil dit qu'il le prendra. */
+body.depot #fil {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+
 #barre {
   display: flex;
   align-items: flex-end;
@@ -572,12 +646,35 @@ details.raisonnement .corps { padding-bottom: var(--e1); }
 #action.stop { background: var(--erreur); }
 #action:disabled { background: var(--texte-eteint); cursor: default; }
 
-#pied {
+#bas {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
   padding: 0 var(--e3) var(--e2);
   font-size: var(--t-petit);
   color: var(--texte-eteint);
   background: var(--fond);
   min-height: 1.5em;
+}
+
+#pied {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#contexte {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+#jauge {
+  width: 64px;
+  height: 6px;
 }
 
 /* --- la modale de clé -------------------------------------------------------

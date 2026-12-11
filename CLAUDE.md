@@ -265,7 +265,8 @@ explicitement, et opencode l'a retiré pour cette raison.
 - `lib/rvt` compte **57 outils dont 56 n'ont jamais tourné dans Revit**
   (`lib/rvt/COUVERTURE.md`). C'est le risque n°1 du produit.
 - pas de session persistée : un rechargement de la page perd la conversation ;
-- pas de pièces jointes — l'ancien volet en avait, le nouveau pas encore ;
+- pièces jointes branchées mais jamais éprouvées dans Revit : images en vision,
+  autres fichiers en chemin local via `postMessageWithAdditionalObjects` ;
 - les `#références` n'existent plus du tout.
 
 ### Journal

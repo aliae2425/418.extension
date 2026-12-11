@@ -60,12 +60,23 @@
      hors de l'écran à mesure qu'elle se remplit. -->
 <div id="suggestions" hidden></div>
 
+<!-- Les pièces en attente du prochain message : glissées ou collées. -->
+<div id="joints" hidden></div>
+
 <div id="barre">
   <textarea id="saisie" rows="1" placeholder="Écrivez… ou / pour les commandes"
             autocomplete="off" spellcheck="false"></textarea>
   <button id="action">Envoyer</button>
 </div>
-<div id="pied"></div>
+<!-- L'état à gauche, la jauge de contexte à droite. `<meter>` est natif :
+     ses seuils `low`/`high` colorent la barre sans une ligne de JS. -->
+<div id="bas">
+  <div id="pied"></div>
+  <div id="contexte">
+    <meter id="jauge" min="0" low="0.6" high="0.85" optimum="0" max="1"></meter>
+    <span id="jauge-texte"></span>
+  </div>
+</div>
 
 <!-- Une clé ne se tape pas dans le fil. Elle y resterait affichée en clair,
      et `↑` la rappellerait. `<dialog>` est natif : modale, piège à focus et
