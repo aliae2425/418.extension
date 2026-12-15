@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 from __future__ import unicode_literals
 import datetime as _datetime
+import re
+
+# {i} ou {i|N} : N, numéro de départ du rang (défaut 1).
+_RANG = re.compile(r'\{i(?:\|(\d+))?\}')
 
 try:
     _str = unicode
@@ -20,6 +24,7 @@ class TokenExpander(object):
         {n}      numéro de la copie courante (1-based)
         {i}      rang dans l'ensemble des éléments renommés (1-based) ;
                  vaut ``rang``, ou ``index`` si ``rang`` est None
+        {i|N}    même rang, compté à partir de N : {i|5} donne 5, 6, 7…
         {type}   type de vue (injecté via context)
 
     Tokens personnalisés
@@ -50,7 +55,8 @@ class TokenExpander(object):
         result = result.replace(u'{mois}',  d.strftime('%m'))
         result = result.replace(u'{jour}',  d.strftime('%d'))
         result = result.replace(u'{n}',     _str(index))
-        result = result.replace(u'{i}',     _str(index if rang is None else rang))
+        r = index if rang is None else rang
+        result = _RANG.sub(lambda m: _str(r + int(m.group(1) or 1) - 1), result)
         for key, value in ctx.items():
             result = result.replace(u'{' + key + u'}', _str(value))
         return result

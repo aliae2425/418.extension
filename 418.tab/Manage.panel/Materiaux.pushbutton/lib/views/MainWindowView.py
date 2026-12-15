@@ -3,9 +3,9 @@ from __future__ import unicode_literals
 import os
 
 try:
-    from ui.base.RailWindow import RailWindow, Onglet
+    from ui.base.RailWindow import RailWindow, Onglet, dans_revit
 except Exception:
-    from lib.ui.base.RailWindow import RailWindow, Onglet
+    from lib.ui.base.RailWindow import RailWindow, Onglet, dans_revit
 
 try:
     from lib.views.EditeurWindowView import EditeurWindowView
@@ -81,14 +81,15 @@ class MainWindowView(RailWindow):
                      lambda: self._vm.RenommerVM.renommer())
 
     def _action(self, mode, nom_bouton, callback):
-        """Câble un bouton de page sur une action du VM, sans fermer."""
+        """Câble un bouton de page sur une action du VM, sans fermer.
+        L'action passe par `dans_revit` : la fenêtre est non modale."""
         page = self._page(mode)
         if page is None:
             return
         bouton = page.FindName(nom_bouton)
         if bouton is None:
             return
-        bouton.Click += lambda sender, args: callback()
+        bouton.Click += lambda sender, args: dans_revit(callback)
 
     # ------------------------------------------------------------------
     # Éditeur d'un matériau (onglet Matériaux)
@@ -113,7 +114,7 @@ class MainWindowView(RailWindow):
 
         def _au_double_clic(sender, args):
             carte = getattr(args.OriginalSource, 'DataContext', None)
-            self._ouvrir_editeur(carte)
+            dans_revit(lambda: self._ouvrir_editeur(carte))
 
         liste.MouseDoubleClick += _au_double_clic
 

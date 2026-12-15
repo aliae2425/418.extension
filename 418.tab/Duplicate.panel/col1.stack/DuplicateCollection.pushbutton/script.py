@@ -6,6 +6,9 @@ __doc__ = "Duplique les jeux de feuilles sélectionnés : chaque copie forme un 
 __author__ = 'Aliae'
 __version__ = '0.1.0'
 __min_revit_ver__ = 2026
+# Fenêtre non modale : le moteur doit survivre au script, ses clics
+# rappellent du Python après coup (cf. ui.helpers.revit_externe).
+__persistentengine__ = True
 
 try:
     uidoc = __revit__.ActiveUIDocument  # type: ignore
@@ -20,7 +23,9 @@ from lib.services.DuplicationJeuxService import DuplicationJeuxService
 from core.selection import (get_selected_collections, all_sheet_collections,
                             sheets_of_collection)
 
-if __name__ == '__main__':
+from ui.base.BaseWindow import ramener
+
+if __name__ == '__main__' and not ramener():
     jeux_par_id = {}
     feuilles_par_jeu = {}
     descripteurs = []
@@ -37,4 +42,4 @@ if __name__ == '__main__':
     vm.charger(descripteurs, ids_courants, feuilles_par_jeu)
 
     view = DuplicationFeuillesWindow(vm, jeux_par_id)
-    view.show()
+    view.ouvrir()

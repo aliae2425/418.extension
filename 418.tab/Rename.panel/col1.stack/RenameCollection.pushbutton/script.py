@@ -7,6 +7,9 @@ __doc__ = ("Renomme les jeux de feuilles sélectionnés et, en cascade, le numé
 __author__ = 'Aliae'
 __version__ = '0.1.0'
 __min_revit_ver__ = 2026
+# Fenêtre non modale : le moteur doit survivre au script, ses clics
+# rappellent du Python après coup (cf. ui.helpers.revit_externe).
+__persistentengine__ = True
 
 try:
     uidoc = __revit__.ActiveUIDocument  # type: ignore
@@ -27,7 +30,9 @@ def _vues_placees(sheet):
     return sorted([v for v in vues if v is not None], key=lambda v: v.Name)
 
 
-if __name__ == '__main__':
+from ui.base.BaseWindow import ramener
+
+if __name__ == '__main__' and not ramener():
     jeux = all_sheet_collections(doc) if doc is not None else []
     arbre = {}
     descripteurs = []
@@ -42,4 +47,4 @@ if __name__ == '__main__':
     vm.charger(descripteurs, ids_courants, arbre)
 
     view = MainWindowView(vm)
-    view.show()
+    view.ouvrir()

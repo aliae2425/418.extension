@@ -26,6 +26,11 @@ class TestTokenExpander(unittest.TestCase):
     def test_i_sans_rang_retombe_sur_index(self):
         self.assertEqual(TokenExpander().expand(u'{i}', index=3), u'3')
 
+    def test_i_numero_de_depart(self):
+        """{i|5} : le 1er vaut 5, le 3e vaut 7 ; {i} reste compté de 1."""
+        self.assertEqual(TokenExpander().expand(u'{i|5}', rang=1), u'5')
+        self.assertEqual(TokenExpander().expand(u'{i|5}-{i}', rang=3), u'7-3')
+
     def test_context_resout_token_custom(self):
         out = TokenExpander().expand(u'{type}', context={u'type': u'Plan'})
         self.assertEqual(out, u'Plan')

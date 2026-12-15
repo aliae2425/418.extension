@@ -29,6 +29,15 @@ except Exception:
         BaseWindow = object
 
 try:
+    from ui.helpers.revit_externe import dans_revit
+except Exception:
+    try:
+        from lib.ui.helpers.revit_externe import dans_revit
+    except Exception:
+        def dans_revit(fn):
+            fn()
+
+try:
     from core.AppPaths import AppPaths
 except Exception:
     try:
@@ -347,12 +356,15 @@ class RailWindow(BaseWindow):
         if btn is None:
             return
 
-        def _on_run(sender, args):
+        def _faire():
             try:
                 resultat = self._vm.lancer(self._cible)
                 self._apres_run(resultat)
             finally:
                 self._window.Close()
+
+        def _on_run(sender, args):
+            dans_revit(_faire)
         btn.Click += _on_run
 
     def _apres_run(self, resultat):

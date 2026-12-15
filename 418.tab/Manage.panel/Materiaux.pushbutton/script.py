@@ -6,6 +6,9 @@ __doc__ = "Voir, éditer, remplacer et renommer les matériaux du modèle."
 __author__ = 'Aliae'
 __version__ = '1.2.18'
 __min_revit_ver__ = 2026
+# Fenêtre non modale : le moteur doit survivre au script, ses clics
+# rappellent du Python après coup (cf. ui.helpers.revit_externe).
+__persistentengine__ = True
 
 try:
     uidoc = __revit__.ActiveUIDocument  # type: ignore
@@ -75,7 +78,9 @@ def _log_contexte(materiaux, categories):
         len(materiaux), len(categories))
 
 
-if __name__ == '__main__':
+from ui.base.BaseWindow import ramener
+
+if __name__ == '__main__' and not ramener():
     nouvelle_session(u'Matériaux')
     materiaux = all_materials(doc) if doc is not None else []
     materiaux_par_id = dict((m.Id, m) for m in materiaux)
@@ -101,4 +106,4 @@ if __name__ == '__main__':
     vm.charger(cartes, materiaux_par_id, categories, motifs, apparences)
 
     view = MainWindowView(vm)
-    view.show()
+    view.ouvrir()

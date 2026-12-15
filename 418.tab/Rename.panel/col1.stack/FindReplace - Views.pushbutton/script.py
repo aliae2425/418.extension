@@ -6,6 +6,9 @@ __doc__ = "Renomme les vues sélectionnées avec préfixe/suffixe/rechercher-rem
 __author__ = 'Aliae'
 __version__ = '1.7.1'
 __min_revit_ver__ = 2026
+# Fenêtre non modale : le moteur doit survivre au script, ses clics
+# rappellent du Python après coup (cf. ui.helpers.revit_externe).
+__persistentengine__ = True
 
 try:
     uidoc = __revit__.ActiveUIDocument  # type: ignore
@@ -19,7 +22,9 @@ from lib.views.MainWindowView import MainWindowView
 from core.selection import get_selected_views, all_views, type_de_vue
 
 
-if __name__ == '__main__':
+from ui.base.BaseWindow import ramener
+
+if __name__ == '__main__' and not ramener():
     vues = all_views(doc) if doc is not None else []
     views_par_id = {}
     descripteurs = []
@@ -33,4 +38,4 @@ if __name__ == '__main__':
     vm.charger(descripteurs, ids_courants, views_par_id)
 
     view = MainWindowView(vm)
-    view.show()
+    view.ouvrir()

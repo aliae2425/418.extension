@@ -189,7 +189,29 @@
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
+
+              <!-- Tri de la liste : bascule sélection en premier / arborescence -->
+              <Button x:Name="TriJeuxButton"
+                      Grid.Column="1"
+                      ToolTip="{Binding TriJeuxLibelle}"
+                      Style="{DynamicResource SecondaryActionButtonStyle}"
+                      Padding="6,4"
+                      Margin="0,0,8,0"
+                      VerticalAlignment="Center">
+                <!-- Canvas 24×24 : garde les marges Lucide, sans étirer le tracé -->
+                <Viewbox Width="14" Height="14">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="{DynamicResource IconTrier}"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="2"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"/>
+                  </Canvas>
+                </Viewbox>
+              </Button>
 
               <TextBlock Grid.Column="0"
                          Text="{Binding SurfaceTitre}"
@@ -197,7 +219,7 @@
                          VerticalAlignment="Center"/>
 
               <!-- Badge de compte : "N jeux · M feuilles" -->
-              <Border Grid.Column="1"
+              <Border Grid.Column="2"
                       Background="{DynamicResource ControlFillBrush}"
                       BorderBrush="{DynamicResource ControlBorderBrush}"
                       BorderThickness="1"

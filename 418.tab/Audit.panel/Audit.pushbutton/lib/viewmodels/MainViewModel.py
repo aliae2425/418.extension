@@ -16,6 +16,14 @@ except Exception:
     except Exception:
         RelayCommand = None
 try:
+    from ui.helpers.revit_externe import dans_revit
+except Exception:
+    try:
+        from lib.ui.helpers.revit_externe import dans_revit
+    except Exception:
+        def dans_revit(fn):
+            fn()
+try:
     from services.AuditRunner import AuditRunner
 except Exception:
     from lib.services.AuditRunner import AuditRunner
@@ -95,6 +103,10 @@ class MainViewModel(BaseViewModel):
             pass
 
     def _selectionner_et_fermer(self, element_id):
+        # Fenêtre non modale : sélectionner exige le contexte API.
+        dans_revit(lambda: self._selectionner_puis_fermer(element_id))
+
+    def _selectionner_puis_fermer(self, element_id):
         # Sélectionne l'élément dans Revit (API directe, gardée : __revit__
         # n'existe pas hors Revit -> NameError intercepté) puis ferme la
         # fenêtre via le callback fourni par la View.

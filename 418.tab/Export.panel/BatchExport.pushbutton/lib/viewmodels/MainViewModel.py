@@ -101,9 +101,9 @@ except Exception:
         DwgExporterService = None  # type: ignore
 
 try:
-    from services.ordre import ordonner, reposer
+    from services.ordre import ordonner, reposer, cle_naturelle
 except Exception:
-    from lib.services.ordre import ordonner, reposer
+    from lib.services.ordre import ordonner, reposer, cle_naturelle
 
 try:
     from core import bulk_edit
@@ -159,6 +159,14 @@ _CFG_KEY_ORDRE_MANUEL = 'manuel_ordre'
 # Feuilles exclues de l'export de leur jeu (cases de la même modale), en
 # JSON : {titre: [numero, ...]}. Même indexation par titre que l'ordre.
 _CFG_KEY_EXCLUES_JEUX = 'jeux_exclues'
+
+# Tri de la liste des jeux (bouton à côté du badge de compte) :
+# 'selection' = jeux à exporter d'abord, 'arborescence' = ordre naturel des
+# titres, celui de l'arborescence de projet. Affichage seul.
+_CFG_KEY_TRI_JEUX = 'jeux_tri'
+_TRI_LIBELLES = {
+    'selection': u'Tri : sélection en premier — cliquer pour l\'ordre de l\'arborescence',
+    'arborescence': u'Tri : ordre de l\'arborescence — cliquer pour la sélection en premier'}
 
 # Mode « feuille par feuille » : export combiné en un seul PDF + titre de ce
 # PDF. Persistés via UserConfig (namespace 'batch_export'). Transmis à
@@ -849,13 +857,7 @@ class MainViewModel(BaseViewModel):
                 modifie=titre in self._ordre_jeux or titre in self._exclues_jeux,
             ))
 
-        # Tri (stable) : collections QUALIFIÉES (FlagExport=True) d'abord,
-        # puis alphabétique du Titre (insensible à la casse) au sein de
-        # chaque groupe. `sorted()` est stable en Python -> l'ordre relatif
-        # d'items à clé égale (même Qualified, même Titre) est préservé.
-        collections_out = sorted(
-            collections_out,
-            key=lambda c: (not c.Qualified, (c.Titre or u'').lower()))
+        collections_out = self._trier_jeux(collections_out)
 
         self._collections = collections_out
 
@@ -919,6 +921,34 @@ class MainViewModel(BaseViewModel):
             self._log(u'AVERT', u'Badge non mémorisé : {}'.format(exc))
         self._enregistrer_choix()
         for name in (u'NbJeuxQualifies', u'NbFeuillesQualifiees'):
+            self.notify_property(name)
+
+    @property
+    def TriJeux(self):
+        """'selection' (défaut) ou 'arborescence'."""
+        tri = self._cfg_get(_CFG_KEY_TRI_JEUX, u'selection')
+        return tri if tri in _TRI_LIBELLES else u'selection'
+
+    @property
+    def TriJeuxLibelle(self):
+        return _TRI_LIBELLES[self.TriJeux]
+
+    def _trier_jeux(self, collections):
+        """Tri stable des jeux. Naturel sur le titre (`1.9` avant `1.10`) ;
+        en mode 'selection', les jeux qualifiés passent devant."""
+        if self.TriJeux == u'arborescence':
+            cle = lambda c: cle_naturelle(c.Titre)
+        else:
+            cle = lambda c: (not c.Qualified,
+                             cle_naturelle(c.Titre))
+        return sorted(collections, key=cle)
+
+    def basculer_tri_jeux(self):
+        """Bouton de tri : passe d'un ordre à l'autre, le mémorise, retrie."""
+        self._cfg_set(_CFG_KEY_TRI_JEUX, u'arborescence'
+                      if self.TriJeux == u'selection' else u'selection')
+        self._collections = self._trier_jeux(self._collections)
+        for name in (u'Collections', u'TriJeuxLibelle'):
             self.notify_property(name)
 
     @property

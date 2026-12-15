@@ -6,6 +6,9 @@ __doc__ = "Duplique les feuilles sélectionnées (vues, légendes, nomenclatures
 __author__ = 'Aliae'
 __version__ = '1.7.1'
 __min_revit_ver__ = 2026
+# Fenêtre non modale : le moteur doit survivre au script, ses clics
+# rappellent du Python après coup (cf. ui.helpers.revit_externe).
+__persistentengine__ = True
 
 try:
     uidoc = __revit__.ActiveUIDocument  # type: ignore
@@ -19,7 +22,9 @@ from ui.base.RailWindow import DuplicationFeuillesWindow
 from core.duplication_feuilles import DuplicationSheetsService
 from core.selection import get_selected_sheets, all_sheets
 
-if __name__ == '__main__':
+from ui.base.BaseWindow import ramener
+
+if __name__ == '__main__' and not ramener():
     sheets = all_sheets(doc) if doc is not None else []
     sheets_par_id = {}
     descripteurs = []
@@ -34,4 +39,4 @@ if __name__ == '__main__':
     vm.charger(descripteurs, ids_courants)
 
     view = DuplicationFeuillesWindow(vm, sheets_par_id)
-    view.show()
+    view.ouvrir()

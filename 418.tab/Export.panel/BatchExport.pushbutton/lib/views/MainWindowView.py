@@ -27,6 +27,15 @@ except Exception:
         NamingEditorView = None  # type: ignore
 
 try:
+    from ui.helpers.revit_externe import dans_revit
+except Exception:
+    try:
+        from lib.ui.helpers.revit_externe import dans_revit
+    except Exception:
+        def dans_revit(fn):
+            fn()
+
+try:
     from views.ExportDoneView import ExportDoneView
 except Exception:
     try:
@@ -202,11 +211,14 @@ class MainWindowView(BaseWindow):
             return
         vm = self._vm
 
-        def _on_click(sender, args):
+        def _lancer():
             try:
                 vm.lancer_export()
             except Exception:
                 pass
+
+        def _on_click(sender, args):
+            dans_revit(_lancer)
         try:
             btn.Click += _on_click
         except Exception:
@@ -386,6 +398,7 @@ class MainWindowView(BaseWindow):
         bulk_bindings = (
             (u'ToggleAllPdfButton', lambda: vm.toggle_all_pdf()),
             (u'ToggleAllDwgButton', lambda: vm.toggle_all_dwg()),
+            (u'TriJeuxButton', lambda: vm.basculer_tri_jeux()),
         )
         for btn_name, action in bulk_bindings:
             btn = self._window.FindName(btn_name)

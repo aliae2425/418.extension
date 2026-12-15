@@ -413,6 +413,20 @@ class TestMainViewModelBadgesJeuxPersistance(unittest.TestCase):
         self.assertFalse(
             next(c for c in vm2.Collections if c.Titre == u'Jeu A').FlagExport)
 
+    def test_bouton_de_tri_bascule_et_se_souvient(self):
+        """Sélection en premier par défaut ; le bouton passe à l'ordre de
+        l'arborescence (titres seuls), et une nouvelle session le garde."""
+        cfg = config_avec_badges({u'Jeu B': (True, True, False)})
+        vm1 = self._vm(cfg)
+        vm1.refresh_par_jeu()
+        self.assertEqual([c.Titre for c in vm1.Collections][0], u'Jeu B')
+        vm1.basculer_tri_jeux()
+        self.assertEqual([c.Titre for c in vm1.Collections][0], u'Jeu A')
+        vm2 = self._vm(cfg)
+        vm2.refresh_par_jeu()
+        self.assertEqual(vm2.TriJeux, u'arborescence')
+        self.assertEqual([c.Titre for c in vm2.Collections][0], u'Jeu A')
+
     def test_decocher_un_badge_est_aussi_persiste(self):
         cfg = config_avec_badges({u'Jeu A': (True, True, True)})
         vm1 = self._vm(cfg)

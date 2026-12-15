@@ -55,12 +55,20 @@ class ExportDoneView(BaseWindow):
             except Exception:
                 pass
 
+        # « Fermer » ferme tout : la modale ET la fenêtre d'export (Owner).
+        # La croix de la modale, elle, ne ferme que la modale.
         close_btn = self._window.FindName(u'CloseFermerButton')
         if close_btn is not None:
             _win = self._window
             def _fermer(s, e):
+                owner = getattr(_win, 'Owner', None)
                 try:
                     _win.Close()
+                except Exception:
+                    pass
+                try:
+                    if owner is not None:
+                        owner.Close()
                 except Exception:
                     pass
             try:

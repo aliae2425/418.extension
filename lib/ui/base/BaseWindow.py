@@ -115,7 +115,92 @@ class BaseWindow(object):
             pass
 
     def show(self):
+        """Modale : bloque Revit jusqu'à la fermeture. Pour les dialogues."""
         if self._window is None:
             self._load()
         if self._window is not None:
             self._window.ShowDialog()
+
+    def ouvrir(self):
+        """Fenêtre principale d'un outil : NON modale, Revit reste utilisable.
+
+        Une seule fenêtre d'outil 418 à la fois (`ramener`). Ce que la fenêtre
+        écrit dans la maquette passe par `dans_revit`. Elle se ferme avec son
+        document. Hors Revit, ou si l'évènement ne peut être créé : modale.
+        """
+        if ramener():
+            return
+        if self._window is None:
+            self._load()
+        if self._window is None:
+            return
+        try:
+            from ui.helpers.revit_externe import preparer
+            if not preparer():
+                raise RuntimeError('ExternalEvent indisponible')
+            from System import AppDomain
+            from System.Diagnostics import Process
+            from System.Windows.Interop import WindowInteropHelper
+        except Exception:
+            self._window.ShowDialog()
+            return
+        fenetre = self._window
+        # Posée sur Revit : reste devant lui, se réduit avec lui.
+        WindowInteropHelper(fenetre).Owner = \
+            Process.GetCurrentProcess().MainWindowHandle
+        AppDomain.CurrentDomain.SetData(_CLE_FENETRE, fenetre)
+        app, doc = _application_et_document()
+
+        def _doc_ferme(sender, args):
+            try:
+                if doc is not None and args.Document.Equals(doc):
+                    fenetre.Close()
+            except Exception:
+                pass
+
+        def _fermee(sender, args):
+            AppDomain.CurrentDomain.SetData(_CLE_FENETRE, None)
+            if app is not None:
+                try:
+                    app.DocumentClosing -= _doc_ferme
+                except Exception:
+                    pass
+
+        if app is not None:
+            app.DocumentClosing += _doc_ferme
+        fenetre.Closed += _fermee
+        fenetre.Show()
+
+
+# La fenêtre d'outil ouverte, rangée sur l'AppDomain : chaque bouton tourne
+# dans son propre moteur IronPython, c'est le seul endroit qu'ils voient tous.
+_CLE_FENETRE = '418.fenetre'
+
+
+def ramener():
+    """Si une fenêtre d'outil 418 est ouverte, la remet devant et rend True.
+
+    À appeler en tête de script, AVANT de construire le ViewModel : un
+    second clic ne doit pas relire toute la maquette pour rien.
+    """
+    try:
+        from System import AppDomain
+        from System.Windows import WindowState as _Etat
+        fenetre = AppDomain.CurrentDomain.GetData(_CLE_FENETRE)
+        if fenetre is None or not fenetre.IsVisible:
+            return False
+        if fenetre.WindowState == _Etat.Minimized:
+            fenetre.WindowState = _Etat.Normal
+        fenetre.Activate()
+        return True
+    except Exception:
+        return False
+
+
+def _application_et_document():
+    """L'application Revit et le document actif, `(None, None)` hors Revit."""
+    try:
+        uiapp = __revit__                  # noqa: F821 -- injecté par pyRevit
+        return uiapp.Application, uiapp.ActiveUIDocument.Document
+    except Exception:
+        return None, None
