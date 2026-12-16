@@ -46,7 +46,8 @@ class TestMainViewModel(unittest.TestCase):
         vm = MainViewModel()
         vm.charger(descr, [3, 1, 2])
         self.assertEqual(vm.SelectedIds, [1, 2, 3])
-        self.assertEqual([g.NumeroGenere for g in vm.OptionsVM.PreviewGroups],
+        vm.OptionsVM.NameSuffix = u'*'
+        self.assertEqual([g.Avant.split(u' ')[0] for g in vm.OptionsVM.PreviewGroups],
                          [u'A101', u'A102', u'A103'])
 
     def test_set_mode(self):

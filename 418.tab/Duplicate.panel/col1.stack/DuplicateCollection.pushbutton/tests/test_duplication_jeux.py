@@ -92,20 +92,35 @@ class TestDuplicationJeux(unittest.TestCase):
 
 class TestApercuJeux(unittest.TestCase):
 
-    def test_apercu_montre_le_jeu_puis_ses_feuilles(self):
+    def test_apercu_jeu_puis_feuilles_puis_vues(self):
         vm = MainViewModel()
         vm.charger([(1, u'2 f.', u'Lot A'), (2, u'0 f.', u'Lot B')], [1],
-                   {1: [(u'A101', u'RDC'), (u'A102', u'R+1')]})
+                   {1: [(u'A101', u'RDC', [u'Plan RDC']), (u'A102', u'R+1', [])]})
         self.assertEqual(vm.Mode, u'params')
         options = vm.OptionsVM
         self.assertTrue(options.AvecJeu)
         options.JeuSuffix = u' {n}'
         options.NumberSuffix = u'-{n}'
         options.Count = u'2'
-        self.assertEqual([(g.NumeroGenere, g.NomGenere) for g in options.PreviewGroups],
-                         [(u'Jeu', u'Lot A 1'), (u'A101-1', u'RDC'), (u'A102-1', u'R+1'),
-                          (u'Jeu', u'Lot A 2'), (u'A101-2', u'RDC'), (u'A102-2', u'R+1')])
+        self.assertEqual([(j.Apres, [f.Apres for f in j.Enfants])
+                          for j in options.PreviewGroups],
+                         [(u'Lot A 1', [u'A101-1 \u00b7 RDC', u'A102-1 \u00b7 R+1']),
+                          (u'Lot A 2', [u'A101-2 \u00b7 RDC', u'A102-2 \u00b7 R+1'])])
         self.assertEqual(options.build_options().collection_suffix, u' {n}')
+        # Vue renommée : rangée sous sa feuille, même {i} qu'elle.
+        options.ViewSuffix = u'_{i}'
+        feuille = options.PreviewGroups[1].Enfants[0]
+        self.assertEqual([(v.Avant, v.Apres) for v in feuille.Enfants],
+                         [(u'Plan RDC', u'Plan RDC_3')])
+
+    def test_apercu_jeu_seul_ou_rien(self):
+        vm = MainViewModel()
+        vm.charger([(1, u'1 f.', u'Lot A')], [1], {1: [(u'A101', u'RDC', [])]})
+        options = vm.OptionsVM
+        self.assertFalse(options.HasPreview)
+        options.JeuPrefix = u'B-'
+        self.assertEqual([(j.Apres, j.HasEnfants) for j in options.PreviewGroups],
+                         [(u'B-Lot A', False)])
 
 
 if __name__ == '__main__':

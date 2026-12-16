@@ -25,6 +25,15 @@ from core.selection import (get_selected_collections, all_sheet_collections,
 
 from ui.base.BaseWindow import ramener
 
+
+def _vues_posees(feuille):
+    """Noms des vues posées sur `feuille`, hors légendes : celles que la
+    duplication renomme (cf. duplicate_views), pour l'aperçu."""
+    from Autodesk.Revit.DB import ViewType
+    vues = (doc.GetElement(doc.GetElement(i).ViewId) for i in feuille.GetAllViewports())
+    return [v.Name for v in vues if v.ViewType != ViewType.Legend]
+
+
 if __name__ == '__main__' and not ramener():
     jeux_par_id = {}
     feuilles_par_jeu = {}
@@ -32,7 +41,8 @@ if __name__ == '__main__' and not ramener():
     for jeu in (all_sheet_collections(doc) if doc is not None else []):
         feuilles = sheets_of_collection(doc, jeu.Id)
         jeux_par_id[jeu.Id] = (jeu, feuilles)
-        feuilles_par_jeu[jeu.Id] = [(s.SheetNumber, s.Name) for s in feuilles]
+        feuilles_par_jeu[jeu.Id] = [(s.SheetNumber, s.Name, _vues_posees(s))
+                                    for s in feuilles]
         descripteurs.append((jeu.Id, u'{} f.'.format(len(feuilles)), jeu.Name))
 
     ids_courants = [j.Id for j in (get_selected_collections(uidoc) if uidoc is not None else [])]

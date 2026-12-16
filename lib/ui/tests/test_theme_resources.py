@@ -79,8 +79,11 @@ class TestRessourcesDeTheme(unittest.TestCase):
         manquantes = {}
         for chemin in _tous_les_xaml():
             texte = _sans_commentaires(_lire(chemin))
+            # Une clé du fichier lui-même compte : un modèle récursif (l'arbre
+            # d'aperçu de la duplication) ne peut se citer qu'en dynamique.
+            locales = set(CLE.findall(texte))
             for nom in DYNAMIQUE.findall(texte):
-                if nom not in definies:
+                if nom not in definies and nom not in locales:
                     manquantes.setdefault(nom, os.path.basename(chemin))
         self.assertEqual(manquantes, {},
                          u'DynamicResource sans définition : %s' % manquantes)

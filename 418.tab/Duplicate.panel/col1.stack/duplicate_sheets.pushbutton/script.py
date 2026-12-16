@@ -24,19 +24,30 @@ from core.selection import get_selected_sheets, all_sheets
 
 from ui.base.BaseWindow import ramener
 
+
+def _vues_posees(feuille):
+    """Noms des vues posées sur `feuille`, hors légendes : celles que la
+    duplication renomme (cf. duplicate_views), pour l'aperçu."""
+    from Autodesk.Revit.DB import ViewType
+    vues = (doc.GetElement(doc.GetElement(i).ViewId) for i in feuille.GetAllViewports())
+    return [v.Name for v in vues if v.ViewType != ViewType.Legend]
+
+
 if __name__ == '__main__' and not ramener():
     sheets = all_sheets(doc) if doc is not None else []
     sheets_par_id = {}
     descripteurs = []
+    vues_par_id = {}
     for s in sheets:
         sheets_par_id[s.Id] = s
         descripteurs.append((s.Id, s.SheetNumber, s.Name))
+        vues_par_id[s.Id] = _vues_posees(s)
 
     ids_courants = [s.Id for s in (get_selected_sheets(uidoc) if uidoc is not None else [])]
 
     service = DuplicationSheetsService(doc)
     vm = MainViewModel(service=service)
-    vm.charger(descripteurs, ids_courants)
+    vm.charger(descripteurs, ids_courants, vues_par_id)
 
     view = DuplicationFeuillesWindow(vm, sheets_par_id)
     view.ouvrir()

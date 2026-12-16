@@ -70,6 +70,7 @@
                       <TextBlock Text="{}{n}     &#8212;  num&#233;ro de la copie (1, 2, 3&#8230;)" Margin="0,1"/>
                       <TextBlock Text="{}{i}     &#8212;  rang dans l'ensemble des copies (1, 2, 3&#8230;)" Margin="0,1"/>
                       <TextBlock Text="{}{i|5}   &#8212;  m&#234;me rang, compt&#233; &#224; partir de 5" Margin="0,1"/>
+                      <TextBlock Text="{}{i|01}  &#8212;  sur 2 chiffres : 01, 02&#8230; ({i|001} : 001, 002&#8230;)" Margin="0,1"/>
                       <TextBlock Text="Utilisables dans Pr&#233;fixe, Remplacer et Suffixe."
                                  FontStyle="Italic" Margin="0,6,0,0"/>
                     </StackPanel>
@@ -223,7 +224,7 @@
       <!-- Aper&#231;u des feuilles cr&#233;&#233;es -->
       <Border Style="{DynamicResource CardStyle}" Padding="12,10">
         <StackPanel Orientation="Vertical">
-          <TextBlock Text="Aper&#231;u des feuilles cr&#233;&#233;es"
+          <TextBlock Text="Aper&#231;u des &#233;l&#233;ments cr&#233;&#233;s"
                      Style="{DynamicResource SubHeaderTextBlockStyle}"
                      Margin="0,0,0,8"/>
 
@@ -241,14 +242,18 @@
                 </Style.Triggers>
               </Style>
             </Border.Style>
-            <TextBlock Text="S&#233;lectionnez des feuilles pour voir l&#8217;aper&#231;u."
+            <TextBlock Text="Remplissez un champ de nommage pour voir l&#8217;aper&#231;u."
                        Foreground="{DynamicResource TextSecondaryBrush}"
                        FontStyle="Italic" FontSize="12"
                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
 
-          <!-- Liste group&#233;e par feuille source -->
-          <ItemsControl ItemsSource="{Binding PreviewGroups}">
+          <!-- Arbre jeu &gt; feuille &gt; vue : un n&#339;ud avec enfants est un
+               volet, repli&#233; tant qu'on ne l'ouvre pas (Ouvert survit aux
+               frappes, cf. NoeudApercu) ; NoeudApercu se r&#233;f&#233;rence lui-m&#234;me, d'o&#249;
+               le DynamicResource (un StaticResource ne se r&#233;sout pas). -->
+          <ItemsControl ItemsSource="{Binding PreviewGroups}"
+                        ItemTemplate="{DynamicResource NoeudApercu}">
             <ItemsControl.Style>
               <Style TargetType="ItemsControl">
                 <Setter Property="Visibility" Value="Visible"/>
@@ -259,48 +264,69 @@
                 </Style.Triggers>
               </Style>
             </ItemsControl.Style>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border BorderBrush="{DynamicResource ControlBorderBrush}"
-                        BorderThickness="0,0,0,1" Padding="2,6">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="8"/>
-                      <ColumnDefinition Width="Auto"/>
-                      <ColumnDefinition Width="8"/>
-                      <ColumnDefinition Width="2*"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding OriginalLabel}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="11" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Column="1"
-                               Text="&#8594;"
-                               Foreground="{DynamicResource AccentBrush}"
-                               FontSize="13" VerticalAlignment="Center"
-                               HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="2"
-                               Text="{Binding NumeroGenere}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontWeight="SemiBold" FontSize="13"
-                               VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="3"
-                               Text="&#183;"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="13" VerticalAlignment="Center"
-                               HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="4"
-                               Text="{Binding NomGenere}"
-                               Foreground="{DynamicResource TextPrimaryBrush}"
-                               FontWeight="SemiBold" FontSize="13"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis"/>
-                  </Grid>
-                </Border>
+            <ItemsControl.Resources>
+              <DataTemplate x:Key="LigneApercu">
+                <Grid Margin="0,3">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding Avant}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             FontSize="11" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="1"
+                             Text="&#8594;"
+                             Foreground="{DynamicResource AccentBrush}"
+                             FontSize="13" VerticalAlignment="Center"
+                             HorizontalAlignment="Center"/>
+                  <TextBlock Grid.Column="2"
+                             Text="{Binding Apres}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             FontWeight="SemiBold" FontSize="13"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"/>
+                </Grid>
               </DataTemplate>
-            </ItemsControl.ItemTemplate>
+              <DataTemplate x:Key="NoeudApercu">
+                <StackPanel>
+                  <Expander Style="{DynamicResource CollectionExpanderStyle}"
+                            IsExpanded="{Binding Ouvert, Mode=TwoWay}">
+                    <Expander.Visibility>
+                      <Binding Path="HasEnfants">
+                        <Binding.Converter>
+                          <BooleanToVisibilityConverter/>
+                        </Binding.Converter>
+                      </Binding>
+                    </Expander.Visibility>
+                    <Expander.Header>
+                      <ContentControl Content="{Binding}"
+                                      ContentTemplate="{DynamicResource LigneApercu}"/>
+                    </Expander.Header>
+                    <ItemsControl ItemsSource="{Binding Enfants}"
+                                  ItemTemplate="{DynamicResource NoeudApercu}"
+                                  Margin="18,-6,0,0"/>
+                  </Expander>
+                  <!-- Feuille : align&#233;e sur le texte des volets (chevron 4 + 10). -->
+                  <ContentControl Content="{Binding}"
+                                  ContentTemplate="{DynamicResource LigneApercu}"
+                                  Margin="14,0,0,0">
+                    <ContentControl.Style>
+                      <Style TargetType="ContentControl">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding HasEnfants}" Value="False">
+                            <Setter Property="Visibility" Value="Visible"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </ContentControl.Style>
+                  </ContentControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.Resources>
           </ItemsControl>
         </StackPanel>
       </Border>

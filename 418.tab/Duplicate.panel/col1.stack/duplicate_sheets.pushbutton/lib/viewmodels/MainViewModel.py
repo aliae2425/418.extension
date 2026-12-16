@@ -19,11 +19,14 @@ class MainViewModel(RailMainVM):
     TITRE_SELECTION = u'Feuilles à dupliquer'
     MODE_SUITE = u'params'
 
-    def charger(self, descripteurs, ids_courants):
-        """`descripteurs` : (id, numéro, nom), triés par numéro."""
+    def charger(self, descripteurs, ids_courants, vues_par_id=None):
+        """`descripteurs` : (id, numéro, nom), triés par numéro ;
+        `vues_par_id` : id -> noms des vues posées, pour l'aperçu."""
+        vues = vues_par_id or {}
         self.OptionsVM = DuplicationFeuillesVM()
         self._charger(descripteurs, ids_courants,
-                      dict((i, (num, nom)) for (i, num, nom) in descripteurs),
+                      dict((i, (num, nom, vues.get(i, [])))
+                           for (i, num, nom) in descripteurs),
                       self.OptionsVM)
 
     def _executer(self, sheets_par_id):
