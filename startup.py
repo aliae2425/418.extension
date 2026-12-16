@@ -22,7 +22,8 @@ laisserait quand même apparaître le volet. Les routes, elles, n'ouvrent
 aucune fenêtre et servent aussi les clients HTTP extérieurs : elles ne sont
 pas derrière le drapeau.
 
-Hors bêta aussi : la fenêtre « Nouveautés », une fois par version.
+Hors bêta aussi : la fenêtre « Nouveautés », une fois par version, et le
+menu contextuel Dupliquer / Renommer.
 """
 from __future__ import unicode_literals
 import os
@@ -169,6 +170,17 @@ def _nouveautes():
     return 'au premier Idling'
 
 
+def _menu_contextuel():
+    """Clic droit : Dupliquer / Renommer selon la sélection (cf.
+    lib/ui/menu_contextuel.py). `HOST_APP.uiapp`, la UIApplication : c'est
+    elle qui porte `RegisterContextMenu`, pas `HOST_APP.app`."""
+    from pyrevit import HOST_APP
+    from ui.menu_contextuel import enregistrer
+    if HOST_APP.uiapp is None:
+        return 'pas de UIApplication'
+    return enregistrer(HOST_APP.uiapp)
+
+
 if _log is not None:
     # La première ligne dit quel moteur exécute ce script. Sans elle, un
     # échec d'import de `pyrevit.forms` reste une énigme : la doublure
@@ -179,3 +191,4 @@ if _etape('réglages pyRevit', _beta):
     _etape('volet OpenArchi', _volet)
 _etape('routes 418', _routes)
 _etape('nouveautés', _nouveautes)
+_etape('menu contextuel', _menu_contextuel)
