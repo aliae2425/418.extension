@@ -22,6 +22,7 @@ __title__ = 'Diagnostic'
 __doc__ = ('Vérifie la plateforme du harnais OpenArchi sur Revit 2027 : '
            'routes pyRevit, WebView2, DPAPI, et deux comportements Revit '
            '(retournement de mur, lien DWG). Outil jetable.')
+__version__ = '0.1.0'
 __min_revit_ver__ = 2027
 # Le moteur doit survivre à la commande : la route de test et les évènements
 # de la fenêtre non modale rappellent du code Python après la fin du script.

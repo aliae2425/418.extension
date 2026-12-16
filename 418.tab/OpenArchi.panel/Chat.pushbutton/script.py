@@ -7,7 +7,7 @@ __doc__ = ("Ouvre le panneau OpenArchi ancré dans l'interface Revit.\n\n"
            "d'outils et accord sur les irréversibles dans le fil.\n\n"
            "/connect pour ouvrir une session ChatGPT, /aide pour le reste.")
 __author__ = 'Aliae'
-__version__ = '0.1.10'
+__version__ = '0.2.0'
 __min_revit_ver__ = 2026
 
 from pyrevit import forms

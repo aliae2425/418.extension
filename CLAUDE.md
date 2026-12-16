@@ -144,6 +144,7 @@ chargé. Deux granularités :
 Aujourd'hui :
 
 - **`Audit.panel`** — fonctionnel, pas stabilisé ;
+- **`Manage.panel`** — Matériaux, repassé en bêta ;
 - **`OpenArchi.panel`** — le harnais LLM.
 
 Sortir un outil de bêta = retirer la ligne. Ne jamais recréer une branche

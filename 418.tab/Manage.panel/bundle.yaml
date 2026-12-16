@@ -1,0 +1,4 @@
+# Matériaux repasse en beta : pyRevit ne construit pas le panneau tant que
+# « Load Beta Tools » est decoche (uimaker.py:1092). Drapeau sur le panneau
+# et non sur le bouton : c'est son seul bouton, le panneau resterait vide.
+is_beta: true

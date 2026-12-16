@@ -5,7 +5,7 @@ __title__ = "Renommer\njeu"
 __doc__ = ("Renomme les jeux de feuilles sélectionnés et, en cascade, le numéro "
            "et le nom de leurs feuilles et le nom des vues qui y sont placées.")
 __author__ = 'Aliae'
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 __min_revit_ver__ = 2026
 # Fenêtre non modale : le moteur doit survivre au script, ses clics
 # rappellent du Python après coup (cf. ui.helpers.revit_externe).
