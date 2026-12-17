@@ -3,6 +3,7 @@
 
 from __future__ import unicode_literals
 
+import contextlib
 import os
 import tempfile
 from collections import namedtuple
@@ -26,6 +27,19 @@ try:
     from core.selection import all_sheet_collections, sheets_of_collection
 except Exception:
     from lib.core.selection import all_sheet_collections, sheets_of_collection
+
+try:
+    from services import ExclusionService
+except Exception:
+    try:
+        from lib.services import ExclusionService
+    except Exception:
+        ExclusionService = None  # type: ignore
+
+
+@contextlib.contextmanager
+def _rien():
+    yield
 
 
 def _emit(cb, *args):
@@ -102,6 +116,8 @@ class ExportOrchestrator(object):
         # faux dialogue dans les tests (hors Revit, pas de pyrevit.forms).
         self._politique_collision = None
         self._demander_collision = None
+        # Types exclus de l'export ({genre: set(noms)}), relus à chaque run.
+        self._exclus = {}
 
     def erreur_dependances(self):
         """Retourne un message si un import interne a échoué (mode dégradé),
@@ -250,6 +266,8 @@ class ExportOrchestrator(object):
         """
         self._destination_override = destination or None
         self._politique_collision = None
+        self._exclus = (ExclusionService.lire_config(self._cfg)
+                        if ExclusionService is not None else {})
         try:
             return self._run_impl(doc, flags, ordres=ordres,
                                   exclusions=exclusions,
@@ -359,6 +377,8 @@ class ExportOrchestrator(object):
         """
         self._destination_override = destination or None
         self._politique_collision = None
+        self._exclus = (ExclusionService.lire_config(self._cfg)
+                        if ExclusionService is not None else {})
         try:
             return self._run_manual_impl(doc, sheet_vms, combine_pdf=combine_pdf,
                                          pdf_title=pdf_title, progress_cb=progress_cb,
@@ -549,6 +569,23 @@ class ExportOrchestrator(object):
         except Exception:
             pass
         _emit(log_cb, u"{} : dossier={!r} | fichier={!r}".format(label, folder, file_no_ext))
+        with self._masque(doc, ids, log_cb):
+            return self._doc_export_pdf_brut(doc, folder, file_no_ext, views,
+                                             options, label, log_cb)
+
+    def _masque(self, doc, ids, log_cb=None):
+        """Masque les types exclus (onglet Paramètres) sur les feuilles `ids`
+        le temps d'un export ; no-op si rien n'est exclu."""
+        # ponytail: masquage + RollBack à CHAQUE export (une feuille en DWG) ;
+        # un seul groupe par run si c'est trop lent sur de gros jeux.
+        if ExclusionService is None or not any(self._exclus.values()):
+            return _rien()
+        feuilles = [doc.GetElement(i) for i in ids]
+        return ExclusionService.masque(doc, feuilles, self._exclus,
+                                       log_cb=lambda m: _emit(log_cb, m))
+
+    def _doc_export_pdf_brut(self, doc, folder, file_no_ext, views, options,
+                             label, log_cb=None):
         try:
             raw = doc.Export(folder, views, options)
             ok = bool(raw)
@@ -643,7 +680,8 @@ class ExportOrchestrator(object):
 
                 # DWG export requires a prefix name in most overloads
                 _emit(log_cb, u"DWG [{}] : tmp_dir={!r}".format(label, tmp_dir))
-                raw = doc.Export(tmp_dir, "export", views, options)
+                with self._masque(doc, [sheet.Id], log_cb):
+                    raw = doc.Export(tmp_dir, "export", views, options)
                 ok = bool(raw)
                 _emit(log_cb, u"DWG [{}] : retour Export={!r} ok={}".format(label, raw, ok))
                 if ok:
