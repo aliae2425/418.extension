@@ -56,6 +56,11 @@ DEFAUT = {
     'pattern_date': u'{date_jour}.{date_mois}.{date_annee}',
     'date_param': u'',
     'date_verifier': u'1',
+    # Types exclus de l'export (noms séparés par `;`, cf. ExclusionService).
+    'exclure_textes': u'',
+    'exclure_lignes': u'',
+    'exclure_pochages': u'',
+    'exclure_cotes': u'',
 }
 
 
@@ -84,6 +89,8 @@ class ProfileService(object):
         'create_subfolders', 'separate_format_folders',
         'manual_combine_pdf',
         'pattern_date', 'date_param', 'date_verifier',
+        'exclure_textes', 'exclure_lignes', 'exclure_pochages',
+        'exclure_cotes',
     )
 
     def __init__(self, config=None, dossier=None):

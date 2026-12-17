@@ -65,6 +65,35 @@
   <Window.Resources>
     <!-- Local à cette fenêtre : bascule Visibility selon IsAuto/IsNotAuto (mode « par jeu »). -->
     <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    <!--
+      Bouton activable des options d'export (pied de fenêtre). Même
+      principe que BadgeToggleTemplate de JeuxPage : allumé = AccentBrush,
+      éteint = fond neutre et texte grisé.
+    -->
+    <ControlTemplate x:Key="OptionToggleTemplate" TargetType="ToggleButton">
+      <Border x:Name="OptionBorder"
+              Background="{DynamicResource AccentBrush}"
+              BorderBrush="{DynamicResource AccentBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="12,6">
+        <TextBlock x:Name="OptionText"
+                   Text="{TemplateBinding Content}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextOnAccentBrush}"/>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsChecked" Value="False">
+          <Setter TargetName="OptionBorder" Property="Background" Value="{DynamicResource ControlFillBrush}"/>
+          <Setter TargetName="OptionBorder" Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+          <Setter TargetName="OptionText" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="OptionBorder" Property="Opacity" Value="0.8"/>
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
   </Window.Resources>
 
   <!-- Border racine : coins arrondis, fond de fenêtre -->
@@ -880,6 +909,126 @@
               </Border>
 
               <!--
+                Exclusions d'export : une liste déroulante MULTI-SÉLECTION par
+                genre (textes, lignes, pochages, cotes), bâtie sur
+                MainViewModel.Exclusions (ExclusionGroupeVM). Même patron que
+                « Filtrer par » du mode manuel (ToggleButton + Popup, PAS de
+                ComboBox : cf. la note détaillée plus haut). Les types cochés
+                sont masqués le temps de l'export puis restaurés
+                (ExclusionService, RollBack d'un TransactionGroup).
+              -->
+              <Border Style="{DynamicResource CardStyle}">
+                <Expander Style="{DynamicResource CollectionExpanderStyle}"
+                          IsExpanded="False">
+                  <Expander.Header>
+                    <TextBlock Text="Exclusions d'export"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="14"/>
+                  </Expander.Header>
+
+                  <StackPanel Orientation="Vertical" Margin="0,10,0,0">
+                    <TextBlock Text="Les éléments des types cochés sont masqués sur les feuilles et leurs vues pendant l'export PDF/DWG, puis réaffichés. Le modèle n'est pas modifié."
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="12.5"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12"/>
+
+                    <ItemsControl ItemsSource="{Binding Exclusions}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="140"/>
+                              <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Label}"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                            <ToggleButton Grid.Column="1"
+                                          x:Name="ExclusionToggle"
+                                          Height="35"
+                                          Focusable="False"
+                                          HorizontalContentAlignment="Stretch">
+                              <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                  <Border x:Name="ExclusionToggleBorder"
+                                          Background="{DynamicResource ControlFillBrush}"
+                                          BorderBrush="{DynamicResource ControlBorderBrush}"
+                                          BorderThickness="1"
+                                          CornerRadius="8"
+                                          Padding="10,0">
+                                    <Grid>
+                                      <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                      </Grid.ColumnDefinitions>
+                                      <TextBlock Grid.Column="0"
+                                                 Text="{Binding Resume}"
+                                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                                 FontSize="12.5"
+                                                 VerticalAlignment="Center"
+                                                 TextTrimming="CharacterEllipsis"/>
+                                      <Path Grid.Column="1"
+                                            Data="M 0 0 L 4 4 L 8 0 Z"
+                                            Fill="{DynamicResource TextPrimaryBrush}"
+                                            Width="8" Height="4"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center"/>
+                                    </Grid>
+                                  </Border>
+                                  <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                      <Setter TargetName="ExclusionToggleBorder" Property="Background" Value="{DynamicResource ControlFillHoverBrush}"/>
+                                    </Trigger>
+                                  </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                              </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <Popup Grid.Column="1"
+                                   PlacementTarget="{Binding ElementName=ExclusionToggle}"
+                                   Placement="Bottom"
+                                   IsOpen="{Binding IsChecked, ElementName=ExclusionToggle, Mode=TwoWay}"
+                                   StaysOpen="False"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                              <Border DataContext="{Binding ElementName=ExclusionToggle, Path=DataContext}"
+                                      Background="{DynamicResource ControlFillBrush}"
+                                      BorderBrush="{DynamicResource ControlBorderBrush}"
+                                      BorderThickness="1"
+                                      CornerRadius="8"
+                                      MinWidth="{Binding ActualWidth, ElementName=ExclusionToggle}"
+                                      Padding="4"
+                                      SnapsToDevicePixels="True">
+                                <ScrollViewer MaxHeight="260"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                  <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate>
+                                        <CheckBox Style="{DynamicResource CheckBoxStyle}"
+                                                  IsChecked="{Binding IsActif, Mode=TwoWay}"
+                                                  Content="{Binding Label}"
+                                                  Padding="6,4"/>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </ScrollViewer>
+                              </Border>
+                            </Popup>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Expander>
+              </Border>
+
+              <!--
                 Groupe 3 : Profils. Même structure « carte de collection »
                 que les groupes précédents.
 
@@ -952,137 +1101,151 @@
             </ScrollViewer>
 
             <!--
-              Footer d'actions. Masqué en mode Paramètres (IsNotSettings ->
-              Collapsed) : la destination/les toggles/les boutons Parcourir/
-              Exporter ne concernent que les modes « par jeu » et « feuille
-              par feuille ».
+              Pied de fenêtre. Masqué en mode Paramètres (IsNotSettings).
 
               Disposition (haut -> bas) :
-                (a) TextBox destination pleine largeur (éditable, TwoWay) ;
-                (b) une ligne [toggles « Sous-dossier et format » à gauche]
-                    .... [StatusText discret] [Parcourir…] [Exporter] à droite.
+                (a) chemin de destination + bouton dossier à sa droite
+                    (SecondaryActionButton : nom conservé, câblé par
+                    MainWindowView.wire_destination) ;
+                (b) options en boutons activables à gauche ....
+                    [StatusText] [Exporter] à droite.
             -->
             <Border Grid.Row="2"
                     BorderBrush="{DynamicResource ControlBorderBrush}"
                     BorderThickness="0,1,0,0"
-                    Padding="20,14"
+                    Padding="20,12"
                     Visibility="{Binding IsNotSettings, Converter={StaticResource BoolToVisibilityConverter}}">
               <StackPanel Orientation="Vertical">
 
-                <!--
-                  Dossier de destination courant (Task « Parcourir »).
-                  TextBox pleine largeur, éditable directement : le bouton
-                  « Parcourir… » reste un raccourci vers l'explorateur, mais
-                  l'utilisateur peut aussi coller/taper le chemin ici.
-                  UpdateSourceTrigger=LostFocus : on ne persiste/ne
-                  requalifie qu'une fois la saisie terminée (pas à chaque
-                  frappe), cohérent avec le coût de `definir_destination`
-                  (I/O disque possible via `ensure`).
-                -->
-                <TextBox Text="{Binding DestinationPath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                         Margin="0,0,0,12"/>
-
-                <!-- Ligne basse : toggles à gauche, actions à droite -->
-                <Grid>
+                <!-- (a) Destination : chemin éditable (LostFocus : persisté
+                     une fois la saisie finie) + bouton dossier à droite -->
+                <Grid Margin="0,0,0,10">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
+                  <TextBox Text="{Binding DestinationPath, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                           VerticalAlignment="Center"/>
+                  <Button Grid.Column="1"
+                          x:Name="SecondaryActionButton"
+                          ToolTip="Parcourir…"
+                          Width="35" Height="35"
+                          Padding="0"
+                          Margin="8,0,0,0"
+                          Style="{DynamicResource SecondaryActionButtonStyle}">
+                    <Path Data="{DynamicResource IconDossier}"
+                          Width="16" Height="16"
+                          Stretch="Uniform"
+                          Stroke="{DynamicResource TextPrimaryBrush}"
+                          StrokeThickness="2"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"/>
+                  </Button>
+                </Grid>
 
-                  <!--
-                    Sous-dossier et format : les 2 interrupteurs d'organisation
-                    de l'export (déplacés depuis Paramètres, cf. carte
-                    « Options d'export »), regroupés sous le champ destination
-                    car pertinents quel que soit le mode (Auto/Manuel).
-                  -->
-                  <StackPanel Grid.Column="0"
-                              Orientation="Vertical"
-                              VerticalAlignment="Center">
-                    <TextBlock Text="Organisation de l'export"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,6"/>
+                <!-- (b) Options à gauche, statut + Exporter à droite -->
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
 
-                    <!-- Mode « par jeu » : sous-dossier par jeu +
-                         séparation formats -->
-                    <StackPanel Orientation="Horizontal"
-                                Visibility="{Binding IsAuto, Converter={StaticResource BoolToVisibilityConverter}}">
-                      <CheckBox Content="Sous-dossier par jeu"
-                                Style="{DynamicResource ToggleSwitchStyle}"
-                                IsChecked="{Binding CreerSousDossiers, Mode=TwoWay}"
-                                Margin="0,4,20,4"/>
-                      <CheckBox Content="Séparer PDF / DWG"
-                                Style="{DynamicResource ToggleSwitchStyle}"
-                                IsChecked="{Binding SeparerFormats, Mode=TwoWay}"
-                                Margin="0,4"/>
-                    </StackPanel>
+                  <!-- Options d'export en boutons activables. WrapPanel :
+                       passent à la ligne si la fenêtre est étroite. -->
+                  <StackPanel Grid.Column="0" Orientation="Vertical">
 
-                    <!-- Mode « feuille par feuille » : deux rangées empilées.
-                         (1) « Combiné » + le titre du PDF combiné (champ éditable
-                             seulement si Combiné est actif, IsEnabled lié à
-                             CombinerPdf) ;
-                         (2) les deux toggles de séparation, côte à côte SOUS le
-                             champ titre. -->
+                    <!-- Mode « par jeu » -->
+                    <WrapPanel Orientation="Horizontal"
+                               Visibility="{Binding IsAuto, Converter={StaticResource BoolToVisibilityConverter}}">
+                      <ToggleButton Content="Sous-dossier par jeu"
+                                    Template="{StaticResource OptionToggleTemplate}"
+                                    IsChecked="{Binding CreerSousDossiers, Mode=TwoWay}"
+                                    ToolTip="Un sous-dossier par jeu de feuilles"
+                                    Cursor="Hand" Focusable="False"
+                                    Margin="0,0,8,8"/>
+                      <ToggleButton Content="Séparer PDF / DWG"
+                                    Template="{StaticResource OptionToggleTemplate}"
+                                    IsChecked="{Binding SeparerFormats, Mode=TwoWay}"
+                                    ToolTip="Un sous-dossier PDF et un sous-dossier DWG"
+                                    Cursor="Hand" Focusable="False"
+                                    Margin="0,0,8,8"/>
+                      <ToggleButton Content="Avec annotations"
+                                    Template="{StaticResource OptionToggleTemplate}"
+                                    IsChecked="{Binding AvecAnnotations, Mode=TwoWay}"
+                                    ToolTip="Imprimer tout : ignore les exclusions de l'onglet Paramètres (textes, lignes, pochages, cotes)"
+                                    Cursor="Hand" Focusable="False"
+                                    Margin="0,0,8,8"/>
+                    </WrapPanel>
+
+                    <!-- Mode « feuille par feuille ». « Séparer par jeu » est le
+                         même flag que « Sous-dossier par jeu » (CreerSousDossiers),
+                         sans effet sur le PDF combiné, fichier unique à la racine. -->
                     <StackPanel Orientation="Vertical"
                                 Visibility="{Binding IsManual, Converter={StaticResource BoolToVisibilityConverter}}">
-                      <StackPanel Orientation="Horizontal">
-                        <CheckBox Content="Combiné"
-                                  Style="{DynamicResource ToggleSwitchStyle}"
-                                  IsChecked="{Binding CombinerPdf, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  Margin="0,4,12,4"/>
-                        <TextBox Text="{Binding TitrePdfCombine, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                 IsEnabled="{Binding CombinerPdf}"
-                                 Width="200"
-                                 VerticalAlignment="Center"
-                                 ToolTip="Titre du PDF combiné"
-                                 Margin="0,4"/>
-                      </StackPanel>
-
-                      <!-- « Séparer par jeu » : même flag que « Sous-dossier par
-                           jeu » du mode par jeu (CreerSousDossiers) — un
-                           sous-dossier par jeu d'origine des feuilles exportées.
-                           Sans effet sur le PDF combiné, qui reste un fichier
-                           unique à la racine. -->
-                      <StackPanel Orientation="Horizontal">
-                        <CheckBox Content="Séparer PDF / DWG"
-                                  Style="{DynamicResource ToggleSwitchStyle}"
-                                  IsChecked="{Binding SeparerFormats, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  Margin="0,4,20,4"/>
-                        <CheckBox Content="Séparer par jeu"
-                                  Style="{DynamicResource ToggleSwitchStyle}"
-                                  IsChecked="{Binding CreerSousDossiers, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  Margin="0,4"/>
-                      </StackPanel>
+                      <WrapPanel Orientation="Horizontal">
+                        <ToggleButton Content="Combiné"
+                                      Template="{StaticResource OptionToggleTemplate}"
+                                      IsChecked="{Binding CombinerPdf, Mode=TwoWay}"
+                                      ToolTip="Toutes les feuilles en un seul PDF"
+                                      Cursor="Hand" Focusable="False"
+                                      Margin="0,0,8,8"/>
+                        <ToggleButton Content="Séparer PDF / DWG"
+                                      Template="{StaticResource OptionToggleTemplate}"
+                                      IsChecked="{Binding SeparerFormats, Mode=TwoWay}"
+                                      ToolTip="Un sous-dossier PDF et un sous-dossier DWG"
+                                      Cursor="Hand" Focusable="False"
+                                      Margin="0,0,8,8"/>
+                        <ToggleButton Content="Séparer par jeu"
+                                      Template="{StaticResource OptionToggleTemplate}"
+                                      IsChecked="{Binding CreerSousDossiers, Mode=TwoWay}"
+                                      ToolTip="Un sous-dossier par jeu d'origine des feuilles"
+                                      Cursor="Hand" Focusable="False"
+                                      Margin="0,0,8,8"/>
+                        <ToggleButton Content="Avec annotations"
+                                      Template="{StaticResource OptionToggleTemplate}"
+                                      IsChecked="{Binding AvecAnnotations, Mode=TwoWay}"
+                                      ToolTip="Imprimer tout : ignore les exclusions de l'onglet Paramètres (textes, lignes, pochages, cotes)"
+                                      Cursor="Hand" Focusable="False"
+                                      Margin="0,0,8,8"/>
+                      </WrapPanel>
+                      <!-- Titre du PDF combiné, visible seulement si Combiné -->
+                      <Grid Visibility="{Binding CombinerPdf, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Titre du PDF"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0"/>
+                        <TextBox Grid.Column="1"
+                                 Text="{Binding TitrePdfCombine, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                 ToolTip="Titre du PDF combiné"/>
+                      </Grid>
                     </StackPanel>
                   </StackPanel>
 
-                  <!-- Retour visuel export (Task 3) : StatusText, discret,
-                       aligné avec les boutons à droite. Mis à jour via
-                       progress_cb/log_cb de ExportOrchestrator. -->
-                  <StackPanel Grid.Column="1"
-                              Orientation="Horizontal"
-                              HorizontalAlignment="Right"
-                              VerticalAlignment="Center">
-                    <TextBlock x:Name="StatusTextBlock"
-                               Text="{Binding StatusText}"
-                               Foreground="{DynamicResource TextSecondaryBrush}"
-                               FontSize="11"
-                               MaxWidth="180"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               Margin="0,0,10,0"/>
-                    <Button x:Name="SecondaryActionButton"
-                            Content="Parcourir…"
-                            Style="{DynamicResource SecondaryActionButtonStyle}"
-                            Margin="0,0,10,0"/>
-                    <Button x:Name="PrimaryActionButton"
-                            Content="Exporter"
-                            Style="{DynamicResource PrimaryActionButtonStyle}"/>
-                  </StackPanel>
+                  <!-- Retour visuel export : StatusText (progress_cb/log_cb
+                       de ExportOrchestrator) -->
+                  <TextBlock x:Name="StatusTextBlock"
+                             Grid.Column="1"
+                             Text="{Binding StatusText}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             FontSize="11"
+                             TextTrimming="CharacterEllipsis"
+                             MaxWidth="160"
+                             HorizontalAlignment="Right"
+                             VerticalAlignment="Top"
+                             Margin="10,10,10,0"/>
+                  <Button x:Name="PrimaryActionButton"
+                          Grid.Column="2"
+                          VerticalAlignment="Top"
+                          Content="Exporter"
+                          Style="{DynamicResource PrimaryActionButtonStyle}"/>
                 </Grid>
               </StackPanel>
             </Border>

@@ -65,6 +65,14 @@ except Exception:
         DateCartoucheService = None  # type: ignore
 
 try:
+    from services import ExclusionService
+except Exception:
+    try:
+        from lib.services import ExclusionService
+    except Exception:
+        ExclusionService = None  # type: ignore
+
+try:
     from core.UserConfig import UserConfig
 except Exception:
     try:
@@ -125,10 +133,12 @@ except Exception:
 # ce module : les tests les importent depuis MainViewModel de longue date.
 try:
     from viewmodels.items import (SheetItemVM, CollectionItemVM,
-                                  ManualSheetVM, FiltreItemVM)
+                                  ManualSheetVM, FiltreItemVM,
+                                  ExclusionGroupeVM)
 except Exception:
     from lib.viewmodels.items import (SheetItemVM, CollectionItemVM,
-                                      ManualSheetVM, FiltreItemVM)
+                                      ManualSheetVM, FiltreItemVM,
+                                      ExclusionGroupeVM)
 
 
 _MODES = (u'auto', u'manual', u'settings')
@@ -299,6 +309,7 @@ class MainViewModel(BaseViewModel):
                                   if DateCartoucheService is not None else None)
         self._confirmer_dates_cb = None
         self._parametres_date = None  # liste des cartouches, lue au 1er accès
+        self._exclusions = None  # [ExclusionGroupeVM], bâti au 1er accès
 
         # Données « par jeu » : liste unique, éditable (badges cliquables).
         # Les flags viennent UNIQUEMENT des clics de l'utilisateur, jamais du
@@ -739,6 +750,47 @@ class MainViewModel(BaseViewModel):
             return
         self._cfg_set(_CFG_KEY_DATE_VERIFIER, u'1' if value else u'0')
         self.notify_property(u'VerifierDates')
+
+    # ------------------------------------------------------------------
+    # Exclusions d'export (onglet Paramètres)
+    # ------------------------------------------------------------------
+
+    def _groupe_exclusion(self, genre, cle, label):
+        """Liste déroulante d'un genre : les noms du modèle, plus ceux
+        exclus en config mais absents de la maquette (conservés, cochés)."""
+        exclus = ExclusionService.decoder(self._cfg_get(cle, u''))
+        noms = ExclusionService.noms_disponibles(self._doc, genre)
+        noms = noms + sorted(exclus - set(noms))
+        groupe = ExclusionGroupeVM(
+            label, noms, exclus,
+            on_change=lambda: self._cfg_set(
+                cle, ExclusionService.encoder(groupe.Coches)))
+        return groupe
+
+    @property
+    def AvecAnnotations(self):
+        """Bouton « Avec annotations » : ignorer les exclusions à l'export."""
+        if ExclusionService is None:
+            return True
+        return self._cfg_get(ExclusionService.CLE_AVEC_ANNOTATIONS, u'0') == u'1'
+
+    @AvecAnnotations.setter
+    def AvecAnnotations(self, value):
+        value = bool(value)
+        if ExclusionService is None or value == self.AvecAnnotations:
+            return
+        self._cfg_set(ExclusionService.CLE_AVEC_ANNOTATIONS,
+                      u'1' if value else u'0')
+        self.notify_property(u'AvecAnnotations')
+
+    @property
+    def Exclusions(self):
+        """Une liste déroulante par genre (textes, lignes, pochages, cotes)."""
+        if self._exclusions is None:
+            self._exclusions = ([] if ExclusionService is None else [
+                self._groupe_exclusion(g, c, l)
+                for g, c, l in ExclusionService.GENRES])
+        return self._exclusions
 
     # ------------------------------------------------------------------
     # Mode « par jeu »
@@ -1565,10 +1617,11 @@ class MainViewModel(BaseViewModel):
         """Re-notifie tout ce qu'un profil a pu changer, et recalcule les
         aperçus de nommage (les motifs ont changé -> les noms projetés
         aussi). Best-effort : hors Revit, les refresh ne font rien."""
+        self._exclusions = None  # le profil a pu changer les cases d'exclusion
         for name in (u'SetupPdf', u'SetupDwg', u'CreerSousDossiers',
                      u'SeparerFormats', u'CombinerPdf', u'TitrePdfCombine',
                      u'DateParam', u'DateParamChoix', u'VerifierDates',
-                     u'PatternDateApercu'):
+                     u'PatternDateApercu', u'Exclusions'):
             self.notify_property(name)
         for refresh in (u'refresh_par_jeu', u'refresh_manuel'):
             try:

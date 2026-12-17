@@ -300,6 +300,47 @@ class ManualSheetVM(BaseViewModel):
             self._on_change()
 
 
+class ExclusionGroupeVM(BaseViewModel):
+    """Une liste déroulante de l'onglet Paramètres (« Exclusions
+    d'export ») : `Label` (genre), `Items` (FiltreItemVM cochables) et
+    `Resume` (texte du bouton), re-notifié à chaque case basculée.
+    `on_change()` persiste les cases cochées (callback du VM parent)."""
+
+    def __init__(self, label, noms, exclus, on_change=None):
+        super(ExclusionGroupeVM, self).__init__()
+        self._label = label
+        self._on_change = on_change
+        self._items = [FiltreItemVM(n, u'exclusion', is_actif=n in exclus,
+                                    on_change=self._basculer)
+                       for n in noms]
+
+    def _basculer(self):
+        self.notify_property(u'Resume')
+        if callable(self._on_change):
+            self._on_change()
+
+    @property
+    def Label(self):
+        return self._label
+
+    @property
+    def Items(self):
+        return self._items
+
+    @property
+    def Coches(self):
+        return [it.Label for it in self._items if it.IsActif]
+
+    @property
+    def Resume(self):
+        coches = self.Coches
+        if not coches:
+            return u'Aucun'
+        if len(coches) == 1:
+            return coches[0]
+        return u'{} exclus'.format(len(coches))
+
+
 class FiltreItemVM(BaseViewModel):
     """Item bindable pour le sélecteur de filtre du mode manuel (un par
     collection/jeu, un par set d'impression -- PLUS d'item « Toutes les
