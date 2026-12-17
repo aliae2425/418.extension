@@ -144,7 +144,6 @@ Mise à jour : `git pull`, puis Reload.
 | Onglet | Bouton | Ce que ça fait |
 |---|---|---|
 | Export | **Export** | PDF/DWG en lot, par jeu de feuilles ou feuille par feuille |
-| Manage | **Matériaux** | Voir, éditer, remplacer, renommer les matériaux du modèle |
 | Duplicate | **Dupliquer jeu** | Duplique des jeux de feuilles : chaque copie forme un nouveau jeu, feuilles renommées en cascade |
 | Duplicate | **Dupliquer feuilles** | Duplique des feuilles avec leur contenu, en renommant à la volée |
 | Duplicate | **Dupliquer vues** | Duplique des vues en N copies (avec/sans détails, dépendantes) |
@@ -158,11 +157,12 @@ Mise à jour : `git pull`, puis Reload.
 
 ## Export
 
-**Par jeu — préprogrammé.** L'outil lit les jeux de feuilles du modèle et exporte
-ceux qui portent le bon paramètre. Vous mappez une fois pour toutes, dans
-**Paramètres → Mappage des paramètres**, trois paramètres Oui/Non de vos jeux :
-**Export** (le jeu part-il ?), **Carnet** (relié en un seul PDF ?) et **DWG**.
-Ensuite, un carnet complet tient en un clic.
+**Par jeu — préprogrammé.** L'onglet **Par jeu** liste les jeux de feuilles du
+modèle. Chaque jeu porte quatre badges à cliquer : **EXPORT** (le jeu part-il ?),
+**PDF**, **CARNET** (relié en un seul PDF) et **DWG**. Ils sont mémorisés sur
+votre poste, par titre de jeu, et **jamais écrits dans le modèle** : aucun
+paramètre Revit à créer. Ensuite, un carnet complet tient en un clic. La fenêtre
+**Ordre d'impression** range les feuilles d'un jeu et en exclut certaines.
 
 **Feuille par feuille — manuel.** Toutes les feuilles, une case PDF et une case
 DWG par ligne. Recherche, filtres par jeu, sélection multiple (`Maj`/`Ctrl`),
@@ -170,6 +170,9 @@ DWG par ligne. Recherche, filtres par jeu, sélection multiple (`Maj`/`Ctrl`),
 
 **Organisation.** Dossier de destination, sous-dossier par jeu, séparation
 PDF/DWG. Les setups d'impression sont ceux de Revit ; l'outil vous laisse choisir.
+Un fichier déjà présent n'est pas écrasé sans votre accord. Les **profils
+d'export** gardent un jeu de réglages complet sous un nom, et les **exclusions**
+retirent textes, lignes, pochages ou cotes de l'export.
 
 ## Nommage
 
@@ -193,7 +196,7 @@ des fichiers** — du texte libre, plus des jetons entre accolades :
 | `{param_projet:NOM}` | n'importe quel paramètre des informations du projet |
 
 Un jeton vide ou introuvable **disparaît** du nom : jamais de `{...}` brut en
-sortie. Les caractères interdits par Windows sont retirés automatiquement.
+sortie. Les caractères interdits par Windows sont remplacés par `_`.
 
 ## Les autres outils, en bref
 
@@ -207,9 +210,6 @@ morceau calé dans son cadre. L'original est conservé, rien n'est détruit.
 
 **Importer SVG.** Passe par un DXF temporaire, et prévient avant une
 décomposition vouée à échouer plutôt que de laisser Revit produire un import vide.
-
-**Matériaux.** L'éditeur montre un aperçu *fidèle* des motifs de surface — taille
-réelle, densité, phase des tirets — pas une vignette approximative.
 
 **Align.** L'alignement se cale sur les extrêmes de la sélection, pas sur la vue.
 Les **éléments épinglés servent de référence** : ils ne bougent pas, les autres
@@ -231,6 +231,7 @@ afficher : **pyRevit → Settings → « Load Beta Tools »**, puis Reload.
 
 | Onglet | Outil | État |
 |---|---|---|
+| Manage | **Matériaux** | Voir, éditer, remplacer, renommer les matériaux du modèle ; l'éditeur montre un aperçu fidèle des motifs (taille réelle, densité, phase des tirets) |
 | Audit | **Audit** | Analyse de santé du modèle — fonctionnel, pas stabilisé |
 | OpenArchi | **Chat** | Chat dans Revit : panneau ancré en WebView2, plusieurs fournisseurs, outils sur la maquette |
 
@@ -238,17 +239,25 @@ Ne comptez pas dessus en production : ça peut changer ou disparaître sans pré
 
 ## Réglages
 
-Mappage des paramètres, motifs de nommage, destination, setups : tout est
-mémorisé entre les sessions dans `418.extension/data/`. Rien à reconfigurer au
-prochain lancement. Ces réglages sont locaux à votre poste et non versionnés.
+Ce qui est mémorisé entre les sessions, dans `418.extension/data/` : les
+réglages de l'**Export** (badges des jeux, motifs de nommage, destination,
+setups, profils), ceux de l'**Audit**, et la version déjà présentée par la
+fenêtre des nouveautés. **Dupliquer** et **Renommer** ne retiennent rien d'une
+ouverture à l'autre. Ces réglages sont locaux à votre poste et non versionnés ;
+une mise à jour à la main qui remplace le dossier `418.extension` les efface.
+
+La documentation complète, outil par outil, et les notes de version sont sur
+[418.cloud][site].
 
 ## Problème ?
 
 - **L'onglet 418 n'apparaît pas** — vérifier que le dossier s'appelle bien
   `418.extension` et qu'il est dans `%APPDATA%\pyRevit\Extensions`, puis Reload.
 - **Un bouton reste grisé** — Revit 2026 minimum.
-- **« Aucun jeu qualifié » à l'export** — le mappage n'est pas fait, ou le
-  paramètre Oui/Non n'est coché sur aucun jeu.
+- **« Aucun jeu coché pour l'export »** — aucun jeu ne porte le badge **EXPORT**
+  dans l'onglet Par jeu.
+- **Matériaux, OpenArchi ou Audit absents du ruban** — ce sont des outils bêta :
+  voir [Outils en bêta](#outils-en-bêta).
 - **Autre** — [ouvrir une issue][issues].
 
 ## Développement
@@ -264,3 +273,4 @@ MIT. Voir [LICENSE](LICENSE). © Aliae
 [pyrevit-rel]: https://github.com/eirannejad/pyRevit/releases/latest
 [depot]: https://github.com/aliae2425/418.extension
 [issues]: https://github.com/aliae2425/418.extension/issues
+[site]: https://cloud.418.archi/wiki
