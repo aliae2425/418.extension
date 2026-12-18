@@ -52,7 +52,7 @@ class TestNouveautes(unittest.TestCase):
     def test_url_accueil(self):
         self.assertEqual(
             nouveautes.url_accueil('2.13.0'),
-            'https://cloud.418.archi/landextention?version=2.13.0')
+            'https://cloud.418.archi/extension?version=2.13.0')
 
     def test_avec_theme(self):
         self.assertEqual(nouveautes.avec_theme('https://x/a', 'sombre'),

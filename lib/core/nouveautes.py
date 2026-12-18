@@ -19,10 +19,10 @@ except Exception:
 # contenu du fichier VERSION. Servie par 418.cloud (`/news/<slug>`), qui
 # retombe sur sa page type tant que la version n'a pas la sienne.
 URL = 'https://cloud.418.archi/news/v{version}'
-# « À propos » : la page de l'extension sur 418.cloud (`/landextention`),
+# « À propos » : la page de l'extension sur 418.cloud (`/extension`),
 # pointée sur la version installée. Le site garde `/?version=` pour les
 # extensions jusqu'à la 2.15.
-ACCUEIL = 'https://cloud.418.archi/landextention?version={version}'
+ACCUEIL = 'https://cloud.418.archi/extension?version={version}'
 
 NAMESPACE = 'nouveautes'
 _CLE = 'version_vue'
